@@ -1,15 +1,16 @@
 {
  "app": "caducidades",
- "v": 41,
- "nombre": "0.018 beta",
+ "v": 42,
+ "nombre": "0.019 beta",
  "cambios": [
-  "Al tocar un producto se abre su ficha: tu foto, la de internet, el nombre, la fecha y buscar otra vez.",
-  "Los nombres hallados aciertan más: ya no se guía por palabras como «harina» o «trigo»."
+  "Google se abre dentro de la app: tocas la foto buena y se pone sola, con su nombre.",
+  "Al terminar la descarga, Android te pedirá pulsar «Instalar»."
  ],
  "f": {
   "albaran.js": "fe74a6cdd7348e7626ac4d9168c01671c9526caa7468be4e3ef331a3be975267",
-  "app.js": "323fd9135df6e757988f7dd1dd39cecb5162755d52234c30460502c6807fbd6d",
+  "app.js": "daaf02c8d39357254b37b486a0a6ff4ec0c49e2cab3ee2f88e9238d4c1f91737",
   "datos.js": "1791f754b7212b01e1e14b08ce545c0a507b0414786ce4956e7732badccc4b54",
+  "elige.js": "0e372fbeff562f6516193dc4cbfc80ccfde3725f33818b095c104e53147bbeab",
   "estante.js": "c7533708c8bf404d03598bd5f22a2bd664a5ebb2356eea133438498bf0f2f6cc",
   "estilo.css": "0c3b2f3332a8c9400cfd8500ba3ee2eebeb5d65fd7d1d06e064cfb19602aef47",
   "fonts/b500.woff2": "2bb52fb4fc06f72bb4207d0ef3961530ae27fb9cddbda5581d70b14ba44e3d4e",
@@ -19,7 +20,7 @@
   "fotos.js": "46b5b6fabba5a2fc86043bc1800ae33cde134c2bec3e3452201ef45a53d68fcf",
   "gente.js": "0a98f3ed17caace0c26f6ff13b16c974d9fadc25f4455c6b4390c85f16574b17",
   "index.html": "e681e85225ce51359d87fab6543dc50a01cb6f821e181b01dd5afff179f2625a",
-  "internet.js": "dbe1868b2fde4a37252234cb03d1ac0ceebc0316257ae274bf3760a45572935f",
+  "internet.js": "a37292e2586ac3bfadbbdbeaf8a9cf13c39fad43b681ff575cbf52b214d21591",
   "lector.js": "cbeeffc2f20d593d02ec5f8a25e9b6e0ed513be2667dd5044aef7c8f488a1c2b",
   "ocr/chars.json": "7ab13ca9a06aecf16434e4913540ffd3ce18732517742d73891b252082cb9186",
   "ocr/det.onnx": "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f",
@@ -31,8 +32,8 @@
   "pdf.js": "d735c78c86732d53efc34ca96a6745915dbefab07a2514ecb79576bd1548d239",
   "plano.js": "0ac0ba1bc3ac00053e45fa78de7ae88357870c356bf595142ccd38817b07eb75"
  },
- "base": 39,
+ "base": 42,
  "apk": {
-  "h": "64a2c8489cc51c326344c16c592800baec93cb38f7d6d44914e01a01256a600c"
+  "h": "37c2d1ecacc5384efdd45fda21a346ce7d7b5c18a776a05bbf220b5e1cc87374"
  }
 }
