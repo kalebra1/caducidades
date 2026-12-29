@@ -26,13 +26,15 @@ const Estante = (() => {
     // una pregunta por producto: si sus palabras ya salen en algo visto o preguntado, no se repite
     const X = [], ya = S.map(x => pal(x.n)), cabe = (a, b) => a.every(v => b.some(q => igual(v, q)));
     for (const l of L.filter(l => !us.has(l) && l.p.some(q => q.length > 3)).sort((a, b) => b.h - a.h)) {
-      if (us.has(l)) continue; const g = L.filter(o => !us.has(o) && Math.abs(o.x - l.x) < l.h * 4 && Math.abs(o.y - l.y) < l.h * 3 && o.h > l.h * .3).sort((a, b) => b.h - a.h).slice(0, 3).sort((a, b) => a.y - b.y); g.forEach(o => us.add(o));
-      const v = [...new Set(g.flatMap(o => o.p))], k = v.slice().sort().join(' '); if (ya.some(y => cabe(v, y) || y.length > 1 && cabe(y, v))) continue; ya.push(v);
+      if (us.has(l)) continue; const g = L.filter(o => !us.has(o) && Math.abs(o.x - l.x) < l.h * 4 && Math.abs(o.y - l.y) < l.h * 3 && o.h > l.h * .3).sort((a, b) => b.h - a.h).slice(0, 3).filter((o, i, z) => z.findIndex(q => q.j === o.j) === i).sort((a, b) => a.y - b.y); g.forEach(o => us.add(o));
+      const v = [...new Set(g.flatMap(o => o.p))], k = v.slice().sort().join(' '); if (!v.some(q => /[A-Z]{4}/.test(q))) continue; const t = g.map(o => o.t).join(' ').split(/\s+/).filter((q, i, z) => q && (q.length < 3 || z.findIndex(o => pl(o) === pl(q)) === i)).join(' ').replace(/( &)+$/, '');
+      if (ya.some(y => cabe(v, y) || y.length > 1 && cabe(y, v))) continue; const c = X.find(x => x.v.length === 1 && cabe(x.v, v)); if (c) { Object.assign(c, { k, v, a: l, t }); ya.push(v); continue; } ya.push(v);
       const al = alias && alias[k]; if (al === '') continue; if (al) { S.push({ n: al, a: l }); continue; }
-      X.push({ k, a: l, t: g.map(o => o.t).join(' ').replace(/\s+/g, ' ').trim() });
+      X.push({ k, v, a: l, t });
     }
-    return { S: S.filter((x, i) => S.findIndex(y => y.n === x.n) === i), D: Object.values(D), X: X.slice(0, 12), leido: L.length };
+    return { S: S.filter((x, i) => S.findIndex(y => y.n === x.n) === i), D: Object.values(D).filter(d => ![...S.map(x => pal(x.n)), ...X.map(x => x.v)].some(v => v.length > 1 && v.some(q => igual(q, d.m)))), X: X.slice(0, 30), leido: L.length };
   }
+  const llave = n => [...new Set(pal(n))].sort().join(' ');
   let cache = new Map();
   /** Muebles en cuyas últimas fotos se ve ese producto. */
   function donde(n) {
@@ -42,6 +44,6 @@ const Estante = (() => {
   }
   // un mueble puede necesitar varias fotos: valen todas las del mismo rato que la última
   const actuales = s => { const F = Fotos.mueble(s); return F.filter(f => (F[0].d || F[0].s) - (f.d || f.s) < 432e5); };
-  return { busca, donde, actuales, escribe, lee, mira, olvida() { cache = new Map(); } };
+  return { busca, llave, donde, actuales, escribe, lee, mira, olvida() { cache = new Map(); } };
 })();
 if (typeof module !== 'undefined') module.exports = Estante;

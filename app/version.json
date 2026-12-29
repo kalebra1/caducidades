@@ -1,17 +1,17 @@
 {
  "app": "caducidades",
- "v": 28,
- "nombre": "0.005 beta",
+ "v": 29,
+ "nombre": "0.006 beta",
  "cambios": [
-  "Al hacer una foto, eliges el mueble en el plano, con los lados escritos.",
-  "La app busca los productos en la foto y te pregunta lo que no entiende."
+  "Los productos de la foto se ponen solos en su estante. Solo corriges si algo está mal.",
+  "Las fotos que ya tenías se leen solas al abrir el mapa."
  ],
  "f": {
   "albaran.js": "fe74a6cdd7348e7626ac4d9168c01671c9526caa7468be4e3ef331a3be975267",
-  "app.js": "8b10efc14e32031322dd707cd22401e5441148bdafab2b67a890157cfa19af4d",
+  "app.js": "6c6505c87f9cc3c9e1ae4f728681bd40218a9ceebcc1eca5ab318c1c04a8994e",
   "datos.js": "1c531514b45befb61d31f18fceff28548f6ca35cb35349a6b8ecaffc6ac71831",
-  "estante.js": "2e011cda2e222cad4b406ff28ba5d7801ca006b21e1b9117104ca7ee6fa761b9",
-  "estilo.css": "0921103638d3e3168724dfbeda50ae5e4e74ec2a0188232ee8dbf683578d2992",
+  "estante.js": "1f5a1ea9ada5b4878aff7f2c780dfca52e7e536bde13b637b32735423e2a082f",
+  "estilo.css": "5a1fd74025968b4ca9283d272670740db0ba287416807bfd1ede14f8a9699ebe",
   "fonts/b500.woff2": "2bb52fb4fc06f72bb4207d0ef3961530ae27fb9cddbda5581d70b14ba44e3d4e",
   "fonts/b600.woff2": "87bea23eaaaeb69ed2a687734cdb54e8dd37f9abd02b19501d744a20e154e77a",
   "fonts/b700.woff2": "988f33884418f5bf58b16429866b8aa53e1327c2cdfac43a09a00c86e1a3a133",

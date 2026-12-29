@@ -62,7 +62,7 @@ let tT; function tosta(t, des) { const T = $('#tosta'); T.replaceChildren(el('sp
 
 /* ---------- mapa, recorrido y sitio de cada producto ---------- */
 const enMapa = () => !$('#mapa').hidden;
-function abreMapa(si) { $('#tosta').hidden = true; $('#inicio').hidden = $('#barra').hidden = si; $('#mapa').hidden = !si; scrollTo(0, 0); si ? pintaMapa() : pinta(); }
+function abreMapa(si) { $('#tosta').hidden = true; $('#inicio').hidden = $('#barra').hidden = si; $('#mapa').hidden = !si; scrollTo(0, 0); si ? (pintaMapa(), leePendientes()) : pinta(); }
 function estadoMapa(t) { const E = {}; for (const p of t) { if (!p.f) continue; const g = grupo(p.f), s = Datos.sitio(p.n); if (g > 2 || !s) continue; for (const x of s.ss) { if (visto(p.id).includes(x)) continue; const e = E[x] = E[x] || { g, k: 0 }; if (g < e.g) { e.g = g; e.k = 0; } if (g === e.g) e.k++; } } return E; }
 // Si está en varios muebles, se va marcando cada uno; al mirar el último, el producto se quita
 const visto = id => { const v = Datos.lee('mirados', {})[id]; return v ? v.ss : []; };
@@ -134,38 +134,49 @@ async function leeFotos(s, l, plano) { // l: [id, archivo original si lo hay (se
     const m = await createImageBitmap(l[i][1] || await Fotos.blob(l[i][0])), k = Math.min(1, 3400 / Math.max(m.width, m.height)); let g = m; if (k < 1) { g = await createImageBitmap(m, { resizeWidth: Math.round(m.width * k), resizeHeight: Math.round(m.height * k), resizeQuality: 'high' }); m.close(); }
     const r = await leeHoja(g, p => { t.textContent = `Leyendo${l.length > 1 ? ` la foto ${i + 1} de ${l.length}` : ''}… ${Math.round(p * 100)}%`; }, false, true); await Fotos.anota(l[i][0], { w: Estante.escribe(r) });
   } catch (e) { fallo = true; }
-  if (enMapa()) pintaMapa(); const mia = h.isConnected && !$('#velo').hidden; if (fallo) return mia && verSitio(s), tosta('No he podido leer la foto. Está guardada: puedes volver a intentarlo desde el mueble.');
-  mia ? revisaFoto(s, plano) : tosta('Ya he leído la foto de ' + Plano.nombre(s) + '. Tócalo en el mapa para revisarla.');
+  if (!fallo) await revisaFoto(s, plano, true).catch(() => { }); if (enMapa()) pintaMapa(); const mia = h.isConnected && !$('#velo').hidden; if (fallo) return mia && verSitio(s), tosta('No he podido leer la foto. Está guardada: puedes volver a intentarlo desde el mueble.');
+  mia ? revisaFoto(s, plano) : tosta('Productos puestos en ' + Plano.nombre(s));
 }
 function vistoEn(s) {
   const F = Estante.actuales(s), q = sinLeer(s); if (!F.length) return '';
   if (q.length) return bot('🔎 Buscar los productos en la foto', 'lupa', () => leeFotos(s, q.map(f => [f.id])));
-  const v = [...new Set(F.flatMap(f => (f.p || '').split('|')).filter(Boolean))], d = el('div'); if (v.length) d.append(el('p', '', el('b', '', 'Vistos en la foto: '), v.join(', ') + '.')); d.append(bot(porRevisar(s) ? '🔎 Revisar lo que he visto en la foto' : 'Revisar otra vez la foto', porRevisar(s) ? 'lupa' : '', () => revisaFoto(s))); return d;
+  const v = [...new Set(F.flatMap(f => (f.p || '').split('|')).filter(Boolean))], d = el('div'); if (v.length) d.append(el('p', '', el('b', '', 'Vistos en la foto: '), v.join(', ') + '.')); d.append(bot('✏️ Corregir lo visto en la foto', 'lupa', () => revisaFoto(s))); return d;
 }
-async function revisaFoto(s, plano) {
-  const F = Estante.actuales(s).filter(f => f.w != null), al = Datos.lee('alias', {}), nom = [...new Map([...Datos.vivos().map(p => p.n), ...Datos.nombres, ...Plano.sitios.flatMap(x => Estante.actuales(x).flatMap(f => (f.p || '').split('|').filter(Boolean)))].map(n => [Datos.clave(n), n])).values()], salir = () => plano ? eligeFoto() : verSitio(s);
+// Fotos que se quedaron sin leer (de antes, o porque se cerró la app): se leen solas al abrir el mapa
+let pendLee = false;
+async function leePendientes() {
+  if (pendLee || leyendo) return; pendLee = true;
+  for (const s of Plano.sitios) for (const f of Estante.actuales(s).filter(f => f.w == null && Fotos.mia(f) && (!Gente.yo || f.u === Gente.yo.uid || Date.now() - f.s > 6e5))) try {
+    if (leyendo) break; const r = await leeHoja(await createImageBitmap(await Fotos.blob(f.id)), () => { }, false, true); await Fotos.anota(f.id, { w: Estante.escribe(r) }); await revisaFoto(s, false, true); if (enMapa()) { pintaMapa(); if ($('#velo').hidden) tosta('Productos puestos en ' + Plano.nombre(s)); }
+  } catch (e) { }
+  pendLee = false;
+}
+// Pone en el mueble lo que se ha visto en su foto. Con «callado» lo guarda sin enseñar nada; luego se puede corregir
+async function revisaFoto(s, plano, callado) {
+  const F = Estante.actuales(s).filter(f => f.w != null), al = Datos.lee('alias', {}), nom = [...new Map([...Datos.vivos().map(p => p.n), ...Datos.nombres].map(n => [Datos.clave(n), n])).values()].filter(n => al[Estante.llave(n)] !== ''), salir = () => plano ? eligeFoto() : verSitio(s);
   const S = new Map(), D = new Map(), X = []; for (const f of F) { const r = Estante.busca(f.w, nom, al); for (const x of r.S) if (!S.has(x.n)) S.set(x.n, { ...x, f }); for (const x of r.D) if (!D.has(x.m)) D.set(x.m, { ...x, f }); for (const x of r.X) if (!X.some(y => y.k === x.k)) X.push({ ...x, f }); }
-  const im = {}; for (const f of F) try { im[f.id] = await createImageBitmap(await Fotos.blob(f.id)); } catch (e) { }
+  const im = {}; if (!callado) for (const f of F) try { im[f.id] = await createImageBitmap(await Fotos.blob(f.id)); } catch (e) { }
   const corte = x => { const m = im[x.f.id], c = el('canvas', 'corte'); if (!m) return ''; const u = m.width / 1000, h = Math.max(x.a.h * 5, 90) * u, w = h * 1.9; c.width = 380; c.height = 200; c.getContext('2d').drawImage(m, Math.max(0, Math.min(m.width - w, x.a.x * u - w / 2)), Math.max(0, Math.min(m.height - h, x.a.y * u - h / 2)), w, h, 0, 0, 380, 200); return c; };
   const caja = (n, si) => { const x = el('input'); x.type = 'checkbox'; x.checked = si; return [x, el('label', 'marca', x, n), n]; };
   const antes = Datos.vivos().filter(p => { const a = Datos.sitio(p.n); return a && a.fijo && a.ss.includes(s) && !S.has(p.n) && ![...D.values()].some(d => d.ns.includes(p.n)); }).map(p => p.n);
   const A = [...S.values()].map(x => [...caja(x.n, true), corte(x)]), B = [...D.values()].map(d => ({ d, cr: corte(d), c: d.ns.map(n => caja(n, false)) })), C = [...new Set(antes)].map(n => caja(n, true)), dl = el('datalist'); dl.id = 'conocidos'; dl.append(...nom.map(n => { const o = el('option'); o.value = n; return o; }));
-  const Q = X.map(x => { const i = campo({ value: x.t, maxLength: 80, autocapitalize: 'characters' }); i.setAttribute('list', 'conocidos'); i.setAttribute('aria-label', '¿Qué producto es?'); const [si, l1] = caja('Sí, apuntar con este nombre', false), [no, l2] = caja('No es un producto', false); i.oninput = () => { si.checked = true; no.checked = false; }; si.onchange = () => { if (si.checked) no.checked = false; }; no.onchange = () => { if (no.checked) si.checked = false; }; return { x, i, si, no, e: el('div', 'duda', corte(x), i, l1, l2) }; });
+  const Q = X.map(x => { const i = campo({ value: x.t, maxLength: 80, autocapitalize: 'characters' }); i.setAttribute('list', 'conocidos'); i.setAttribute('aria-label', '¿Qué producto es?'); const si = el('input'); si.type = 'checkbox'; si.checked = true; si.setAttribute('aria-label', 'Está aquí'); i.oninput = () => { si.checked = true; }; return { x, i, si, e: el('div', 'veo lee', corte(x), si, i) }; });
+  if (callado) return guarda(true);
   for (const k in im) im[k].close();
   const nada = !A.length && !B.length && !Q.length;
-  abre(el('h2', '', nada ? 'No he reconocido nada' : 'Lo que he visto en la foto'), el('p', '', '📍 ' + Plano.nombre(s) + (nada ? '. Prueba con una foto de frente, más cerca y con luz, por ejemplo una por cada dos baldas.' : '. Revísalo: puedo equivocarme.')), dl,
-    A.length ? el('h3', '', `Están aquí (${A.length})`) : '', ...A.map(a => el('div', 'veo', a[3], a[1])),
+  abre(el('h2', '', nada ? 'No he reconocido nada' : `Puestos ${A.length + Q.length} productos`), el('p', '', '📍 ' + Plano.nombre(s) + (nada ? '. Prueba con una foto de frente, más cerca y con luz, por ejemplo una por cada dos baldas.' : '. Ya están guardados. Si algo está mal, quita la marca o corrige el nombre.')), dl,
+    A.length ? el('h3', '', 'De tu lista') : '', ...A.map(a => el('div', 'veo', a[3], a[1])),
     B.length ? el('h3', '', 'Veo la marca, pero no cuál es. Marca los que estén') : '', ...B.map(b => el('div', 'duda', b.cr, el('p', '', el('b', '', b.d.m)), ...b.c.map(c => c[1]))),
-    Q.length ? el('h3', '', '¿Esto qué es?') : '', ...Q.map(q => q.e),
+    Q.length ? el('h3', '', 'Leídos en la foto, no están en tu lista') : '', ...Q.map(q => q.e),
     C.length ? el('h3', '', 'Estaban apuntados aquí y no los veo. Quita la marca si ya no están') : '', ...C.map(c => c[1]),
-    el('div', 'fijo', el('div', 'bts', bot(nada ? 'Cerrar' : 'Ahora no', '', salir), nada ? '' : bot('Guardar', 'fuerte', guarda))));
-  async function guarda() {
+    el('div', 'fijo', el('div', 'bts', bot(nada ? 'Cerrar' : 'Listo', 'fuerte', nada ? salir : () => guarda()))));
+  async function guarda(solo) {
     const si = [...A.filter(a => a[0].checked).map(a => a[2]), ...B.flatMap(b => b.c.filter(c => c[0].checked).map(c => c[2]))], no = [...A.filter(a => !a[0].checked).map(a => a[2]), ...C.filter(c => !c[0].checked).map(c => c[2])];
-    for (const q of Q) { const v = q.i.value.trim().toUpperCase().replace(/\|/g, ' '); if (q.no.checked) al[q.x.k] = ''; else if (q.si.checked && v) { const c = nom.find(n => Datos.clave(n) === Datos.clave(v)) || v; al[q.x.k] = c; si.push(c); } } Datos.pon('alias', al);
+    for (const q of Q) { const v = q.i.value.trim().toUpperCase().replace(/\|/g, ' '); if (!q.si.checked) { al[q.x.k] = ''; no.push(q.x.t.toUpperCase()); } else if (v) { const c = nom.find(n => Datos.clave(n) === Datos.clave(v)) || v; if (c !== q.x.t.toUpperCase()) al[q.x.k] = c; si.push(c); } } if (!solo) for (const a of A) if (!a[0].checked && !Datos.vivos().some(p => p.n === a[2])) al[Estante.llave(a[2])] = ''; Datos.pon('alias', al);
     const L = new Set(Datos.vivos().map(p => p.n)), otros = n => { const a = Datos.sitio(n); return a && (a.fijo || Estante.donde(n)) ? a.ss.filter(x => x !== s) : []; };
     const pon = si.filter(n => L.has(n)).map(n => [n, [...otros(n), s]]), quit = no.filter(n => L.has(n) && (Datos.sitio(n) || {}).fijo).map(n => [n, otros(n)]).filter(x => x[1].length);
     for (const [n, z] of [...pon, ...quit]) Datos.ponSitio([n], z);
-    for (const f of F) await Fotos.anota(f.id, { p: f === F[0] ? [...new Set(si)].join('|') : '', n: no.join('|') }); if (enMapa()) pintaMapa(); salir(); tosta(si.length ? `Apuntado en ${Plano.nombre(s)}: ${si.length} ${si.length > 1 ? 'productos' : 'producto'}` : 'Guardado');
+    for (const f of F) await Fotos.anota(f.id, { p: f === F[0] ? [...new Set(si)].join('|') : '', n: no.join('|') }); if (solo) return; if (enMapa()) pintaMapa(); salir(); tosta(si.length ? `Apuntado en ${Plano.nombre(s)}: ${si.length} ${si.length > 1 ? 'productos' : 'producto'}` : 'Guardado');
   }
 }
 function traeAqui(s) {
@@ -175,7 +186,7 @@ function traeAqui(s) {
 }
 function fotosMapa(R) {
   const n = conFoto().length, pr = Plano.sitios.filter(porRevisar);
-  R.append(el('section', 'grupo gris fotosT', el('h2', '', el('span', '', `📷 Fotos de la tienda (${n} de ${Plano.sitios.length})`)), el('p', 'nota', 'Si algo ha cambiado de sitio, haz una foto nueva: tocas en el plano qué mueble es, la haces, y la app busca los productos. Que no salgan clientes. Para ver las que hay, toca el mueble en el mapa.'), bot('📷 Hacer foto de un mueble', 'lupa', eligeFoto), pr.length ? bot(`🔎 Revisar lo visto en ${pr.length === 1 ? Plano.nombre(pr[0]) : pr.length + ' muebles'}`, 'lupa', () => verSitio(pr[0])) : '', n ? bot('Enviar las fotos en un PDF', 'lupa', mandaAlbum) : ''));
+  R.append(el('section', 'grupo gris fotosT', el('h2', '', el('span', '', `📷 Fotos de la tienda (${n} de ${Plano.sitios.length})`)), el('p', 'nota', 'Si algo ha cambiado de sitio, haz una foto nueva: tocas en el plano qué mueble es, la haces, y la app pone sola los productos que ve. Que no salgan clientes. Para ver las que hay, toca el mueble en el mapa.'), bot('📷 Hacer foto de un mueble', 'lupa', eligeFoto), pr.length ? bot(`🔎 Revisar lo visto en ${pr.length === 1 ? Plano.nombre(pr[0]) : pr.length + ' muebles'}`, 'lupa', () => verSitio(pr[0])) : '', n ? bot('Enviar las fotos en un PDF', 'lupa', mandaAlbum) : ''));
 }
 async function mandaAlbum(e) {
   const b = e.target, l = []; b.disabled = true; b.textContent = 'Preparando…';
