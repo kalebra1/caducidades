@@ -1,13 +1,14 @@
 {
  "app": "caducidades",
- "v": 20,
- "nombre": "2.0",
+ "v": 21,
+ "nombre": "2.1",
  "cambios": [
-  "Botón para actualizar la app sin tener que instalarla a mano."
+  "Esta actualización es de prueba, para ver que el botón funciona en tu móvil.",
+  "Abajo del todo verás la versión que tienes puesta."
  ],
  "f": {
   "albaran.js": "92592292e5c7ee1f7cdd1ac65ce999e3937defee3edd808e9350af465bdab0c0",
-  "app.js": "dcc425b705c9374927c0aaef143e33e045db625b7ca2527e9d7c5e9ec935fbd7",
+  "app.js": "3679f9eb75353494741ec451dddb64dcf84c338dfc5684db2033f663a55f6bfb",
   "datos.js": "294d010bff8f78ea75f43aadf309583339f096553fb2deb2fd2b8994b9d52cca",
   "estilo.css": "79a62f0cdbc1cc7796cebe92c7018d991426b13146aca6890b2ffbbff9727cf5",
   "fonts/b500.woff2": "2bb52fb4fc06f72bb4207d0ef3961530ae27fb9cddbda5581d70b14ba44e3d4e",
