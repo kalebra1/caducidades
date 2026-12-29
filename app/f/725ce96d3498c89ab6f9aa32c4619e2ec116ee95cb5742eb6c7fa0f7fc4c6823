@@ -141,7 +141,17 @@ async function estante(img, aviso) {
     const c = C[i], pie = c.h > c.w * 1.4, m = Math.min(c.w, c.h); let r;
     if (pie) { const v = { cx: c.cx, cy: c.cy, w: c.h, h: c.w, a: c.a + Math.PI / 2 }, x = await lee(img, v, false), y = await lee(img, v, true); r = x.s > y.s ? x : y; } else r = await lee(img, c, false); // nombre escrito en vertical
     const mal = r.s <= .45 || r.t.length < 3; if (!mal || m > img.width * .012 && Math.max(c.w, c.h) > m * 1.5 && !/\d/.test(r.t)) l.push({ t: mal ? '?' : r.t, s: mal ? 0 : r.s, x: c.cx, y: c.cy, w: c.w, h: c.h });
-    if (i % 6 === 0) aviso(.2 + .8 * i / C.length);
+    if (i % 6 === 0) aviso(.2 + .6 * i / C.length);
+  }
+  // etiquetas de precio: el nombre va en letra pequeña justo encima. Se amplía cada una y se lee aparte
+  const W = img.width, P = l.filter(x => /^\D{0,3}\d{1,2}\s?[.,]\s?\d{2}/.test(x.t) && x.h < W * .05 && x.w > x.h * 1.2);
+  const G = C.filter(c => c.w > c.h * 4 && Math.abs(c.a) < .3).map(c => c.a).sort((a, b) => a - b), a = G.length ? G[G.length >> 1] : 0;
+  for (let i = 0; i < P.length; i++) { // «€» delante: es una etiqueta. Sola, el precio, que marca por dónde va la balda
+    const p = P[i]; let q = l.filter(x => !x.e && /[A-Za-z]{3}/.test(x.t) && x.w > x.h * 4 && Math.abs(x.x - p.x) < W * .06 && p.y - x.y > p.h * .4 && p.y - x.y < p.h * 2).sort((a, b) => b.s - a.s)[0];
+    if (q) q.e = true;
+    if (!q || q.s < .9) { let m = null; for (const d of [1.05, 1.3, .85]) { const r = await lee(img, { cx: p.x - W * .006 + d * p.h * Math.sin(a), cy: p.y - d * p.h * Math.cos(a), w: W * .125, h: p.h * .72, a }, false); if (!m || r.s > m.s) m = r; if (r.s > .9 && r.t.length > 7) break; }
+      if (m && m.t.length > 5 && m.s > .8 && (!q || m.s > q.s)) { if (q) q.t = '?', q.s = 0; l.push({ t: m.t, s: m.s, e: true, x: p.x, y: p.y - p.h, w: W * .12, h: p.h * .6 }); } }
+    p.t = ''; p.e = true; aviso(.8 + .2 * i / P.length);
   }
   return { lineas: l, ancho: img.width, alto: img.height };
 }
