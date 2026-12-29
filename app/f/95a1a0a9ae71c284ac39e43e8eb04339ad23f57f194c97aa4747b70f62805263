@@ -80,3 +80,4 @@ body{padding-top:env(safe-area-inset-top)}
 .listam>.lupa,.listam>.dudas{margin-top:10px}
 .tanda{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:0 0 12px}.tanda figure{margin:0}.tanda img{display:block;width:100%;height:150px;object-fit:cover;border-radius:12px;background:var(--linea)}.tanda figcaption{display:flex;align-items:center;justify-content:space-between;font-size:15px}.tanda figcaption button{min-height:44px;padding:0 8px;background:none;color:#a80f17;font-weight:700}.bts.grandes button{min-height:62px;font-size:19px}
 .fila .cen .pre{font-size:14px;color:var(--suave);margin-top:4px}.ops.verdes{margin-top:4px}.ops.verdes button{border-color:#12713a;color:#12713a;font-weight:600}
+.verf{margin-bottom:10px}

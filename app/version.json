@@ -1,17 +1,16 @@
 {
  "app": "caducidades",
- "v": 34,
- "nombre": "0.011 beta",
+ "v": 35,
+ "nombre": "0.012 beta",
  "cambios": [
-  "Varias fotos seguidas del mismo mueble: «Otra foto» o «Terminar». Los nombres salen al final, debajo de cada foto.",
-  "Empareja los nombres del envase con los del albarán aunque vengan abreviados."
+  "Las fotos de cada mueble quedan guardadas detrás del botón «Ver fotos de productos», para no borrarlas sin querer."
  ],
  "f": {
   "albaran.js": "fe74a6cdd7348e7626ac4d9168c01671c9526caa7468be4e3ef331a3be975267",
-  "app.js": "5a56f2c20cd38f22c9606e8fb575e344b1d6db87bbe6f872710bb4102124c71e",
+  "app.js": "a60cfd88fc14f92dd3b1fd59f08f8a6f732ee5907f71c6c94610b5b9f912dd2f",
   "datos.js": "1791f754b7212b01e1e14b08ce545c0a507b0414786ce4956e7732badccc4b54",
   "estante.js": "016dc3b594a4b0336bac759e2050a4589ca1ae5896aabab1edbd6df443b72457",
-  "estilo.css": "42d163edb06a61c34749d3c4eeea1cd1294f49d62905ad1cc8ccff1906c9ec01",
+  "estilo.css": "95a1a0a9ae71c284ac39e43e8eb04339ad23f57f194c97aa4747b70f62805263",
   "fonts/b500.woff2": "2bb52fb4fc06f72bb4207d0ef3961530ae27fb9cddbda5581d70b14ba44e3d4e",
   "fonts/b600.woff2": "87bea23eaaaeb69ed2a687734cdb54e8dd37f9abd02b19501d744a20e154e77a",
   "fonts/b700.woff2": "988f33884418f5bf58b16429866b8aa53e1327c2cdfac43a09a00c86e1a3a133",
