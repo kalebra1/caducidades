@@ -82,12 +82,15 @@ function pintaMapa() {
   for (const s of [...Plano.VUELTA, '']) {
     if (!G[s]) continue; const c = el('section', 'grupo gris', el('h2', '', el('span', '', s ? '📍 ' + Plano.nombre(s) : 'Sin sitio en el mapa: buscar por la tienda')));
     for (const p of G[s]) { const d = bot('', 'd', () => editar(p)); d.append(el('b', '', p.n), el('span', '', el('em', '', falta(p.f)), ' · ' + bonita(p.f)));
+      if (!s) { const q = vistosEn(p.n); if (q.length) d.append(el('span', 'otro', 'Puede ser: ' + q.map(x => `${x.n} (${Plano.nombre(x.s)})`).join(' o '))); }
       const o = s ? Datos.sitio(p.n).ss.filter(x => x !== s) : [], ya = s && visto(p.id).includes(s); if (o.length) d.append(el('span', 'otro', 'También puede estar en: ' + donde(o)));
       c.append(el('div', 'p ' + GR[grupo(p.f)][0] + (ya ? ' ya' : ''), d, o.length ? bot(ya ? '✓ Mirado' : 'Mirado', 'hecho', () => mira(p, s)) : bot('Retirado', 'hecho', () => quita([p])))); }
     R.append(c);
   }
   fotosMapa(R);
 }
+// Muebles donde hay algo de nombre parecido, para lo que no se sabe dónde va
+function vistosEn(n) { const T = new Map(); for (const s of Plano.sitios) for (const f of Estante.actuales(s)) for (const x of Estante.puestos(f.p)) if (x.n !== '?' && !T.has(x.n)) T.set(x.n, s); return Estante.propone(n, [...T.keys()]).ops.slice(0, 2).map(x => ({ n: x, s: T.get(x) })); }
 function verSitio(s) {
   const m = el('div'); m.innerHTML = Plano.svg({ [s]: { g: 3, k: '✓' } }, { ver: s });
   abre(el('h2', '', '📍 ' + Plano.nombre(s)), el('p', '', Plano.pista(s)), m, tiraFotos(s), el('div', 'bts', bot('📷 Hacer foto', 'fuerte', () => pideFoto(s, '#inMueble')), bot('De la galería', '', () => pideFoto(s, '#inMuebleG'))), listaMueble(s), el('p', 'ojo', GUIA), el('div', 'bts', bot('Cerrar', '', cierra)));
@@ -102,7 +105,7 @@ const borraFoto = (s, f) => pregunta('¿Borrar esta foto?', 'Se borra' + (Gente.
 });
 function listaMueble(s, foco) {
   const D = el('div', 'listam'), F = Estante.actuales(s), nom = conocidos(), otra = f => { const n = listaMueble(s, f); D.replaceWith(n); if (f) { const i = n.querySelector('.mete input'); i.focus({ preventScroll: true }); i.scrollIntoView({ block: 'center' }); } if (enMapa()) pintaMapa(); };
-  const V = new Map(); for (const f of F) for (const x of Estante.puestos(f.p)) x.n === '?' || V.has(x.n) || V.set(x.n, { n: x.n });
+  const V = new Map(); for (const f of F.slice().sort((a, b) => (a.d || a.s) - (b.d || b.s))) for (const x of Estante.puestos(f.p)) x.n === '?' || V.has(x.n) || V.set(x.n, { n: x.n });
   for (const p of Datos.vivos()) { const a = Datos.sitio(p.n); if (a && a.ss.includes(s)) V.set(p.n, { ...V.get(p.n), n: p.n, p }); }
   const dl = el('datalist'); dl.id = 'conocidos'; dl.append(...nom.map(n => { const o = el('option'); o.value = n; return o; }));
   const quitaDe = async n => { for (const f of Estante.actuales(s)) { const l = Estante.puestos(f.p), q = l.filter(x => x.n === n), no = Estante.puestos(f.n); if (q.length || !no.some(x => x.n === n)) await apuntaFoto(s, f, l.filter(x => x.n !== n), [...no, ...(q.length ? q : [{ n }])]); }
@@ -128,7 +131,7 @@ function listaMueble(s, foco) {
 /* ----- fotos de los muebles ----- */
 const cuando = s => new Date(s).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const porQuien = x => [Gente.quien(x.u), cuando(x.d || x.s)].filter(Boolean).join(' · ');
-let muebleAct = null, delPlano = false; const pideFoto = (s, i, plano) => { muebleAct = s; delPlano = !!plano; $(i).click(); };
+let muebleAct = null, delPlano = false; const pideFoto = (s, i, plano, sigue) => { if (!sigue) tanda = null; muebleAct = s; delPlano = !!plano; $(i).click(); };
 // Hacer una foto: primero se toca en el plano qué mueble es, y se dice con palabras cuál se ha tocado
 const conFoto = () => Plano.sitios.filter(s => Fotos.mueble(s).length);
 function eligeFoto() {
@@ -150,11 +153,25 @@ async function verFoto(id, tit, pie) {
   i.alt = tit; i.src = u; i.style.width = '100%'; i.onclick = () => { z = z > 1 ? 1 : 2.4; i.style.width = z * 100 + '%'; };
   V.replaceChildren(el('div', 'cab', el('b', '', tit), bot('Cerrar', '', fin)), c, el('p', '', pie + '. Toca la foto para acercarla.')); V.hidden = false;
 }
+// Varias fotos seguidas del mismo mueble: tras cada una, otra o terminar. Los nombres se sacan al final, de todas juntas
+let tanda = null;
 async function entraMueble(fs) {
-  const s = muebleAct, P = delPlano; if (!fs.length || !s) return; const l = [], amano = Estante.apunta([...new Set(Estante.actuales(s).flatMap(f => amanoDe(f).map(x => x.n)))].map(n => ({ n }))); tosta('Guardando la foto…');
-  for (const f of fs) try { { const id = await Fotos.anade({ t: 'm', m: s, r: amano }, await Fotos.achica(f, 2400, .68)); l.push([id, f]); originales.set(id, f); if (originales.size > 4) originales.delete(originales.keys().next().value); } } catch (e) { }
-  if (enMapa()) pintaMapa(); if (!l.length) { verSitio(s); return tosta('No se ha podido guardar la foto'); }
-  $('#tosta').hidden = true; leeFotos(s, l, P);
+  const s = muebleAct; if (!fs.length || !s) return;
+  if (!tanda) tanda = { s, plano: delPlano, l: [], antes: Estante.actuales(s).map(f => f.id), amano: Estante.apunta([...new Set(Estante.actuales(s).flatMap(f => amanoDe(f).map(x => x.n)))].map(n => ({ n }))) };
+  const T = tanda; let mal = 0; tosta('Guardando la foto…');
+  for (const f of fs) try { const id = await Fotos.anade({ t: 'm', m: s, ...(T.l.length ? {} : { r: T.amano }) }, await Fotos.achica(f, 2400, .68)); T.l.push([id, f]); originales.set(id, f); if (originales.size > 8) originales.delete(originales.keys().next().value); } catch (e) { mal++; }
+  if (enMapa()) pintaMapa(); $('#tosta').hidden = true; if (mal) tosta('Una foto no se ha podido guardar. Hazla otra vez.'); T.l.length ? verTanda() : verSitio(s);
+}
+function verTanda() {
+  const T = tanda, n = T.l.length, G = el('div', 'tanda');
+  T.l.forEach(([id], i) => { const im = el('img'), q = bot('Quitar', '', async () => { T.l.splice(i, 1); await Fotos.borra(id); if (T.l.length) { if (!i && T.amano) await Fotos.anota(T.l[0][0], { r: T.amano }); verTanda(); } else { tanda = null; verSitio(T.s); } }); im.alt = 'Foto ' + (i + 1); ponImg(im, id); q.setAttribute('aria-label', 'Quitar la foto ' + (i + 1)); G.append(el('figure', '', im, el('figcaption', '', el('b', '', 'Foto ' + (i + 1)), q))); });
+  abre(el('h2', '', n === 1 ? 'Llevas 1 foto' : `Llevas ${n} fotos`), el('p', '', '📍 ' + Plano.nombre(T.s) + '. Haz las que necesites para que salga todo de cerca. Los nombres los saco al terminar.'), G,
+    el('div', 'fijo', el('div', 'bts grandes', bot('📷 Otra foto', '', () => pideFoto(T.s, '#inMueble', T.plano, true)), bot('✔ Terminar', 'fuerte', acabaTanda))));
+}
+function acabaTanda() {
+  const T = tanda, v = Estante.actuales(T.s).filter(f => T.antes.includes(f.id) && Fotos.mia(f)), va = () => { tanda = null; leeFotos(T.s, T.l, T.plano); };
+  if (!v.length) return va();
+  abre(el('h2', '', 'Este mueble ya tenía ' + (v.length === 1 ? 'una foto' : v.length + ' fotos')), el('p', '', '¿Las cambio por las que acabas de hacer? Lo que añadiste a mano se conserva.'), el('div', 'bts', bot('Dejar todas', '', va), bot('Cambiarlas', 'fuerte', async () => { for (const f of v) { if (f.p) await apuntaFoto(T.s, f, [], []); await Fotos.borra(f.id); } va(); })));
 }
 /* ----- buscar productos en la foto ----- */
 const sinLeer = s => Estante.actuales(s).filter(f => !Estante.leida(f)), porRevisar = s => { const F = Estante.actuales(s); return F.length > 0 && F.some(f => f.w != null) && F.some(f => f.w != null && f.p == null); };
@@ -162,7 +179,7 @@ const sinLeer = s => Estante.actuales(s).filter(f => !Estante.leida(f)), porRevi
 const relee = (f, r) => { const al = new Set(Object.values(Datos.lee('alias', {}))); return { w: Estante.escribe(r), p: null, r: f.p == null && f.r ? f.r : Estante.apunta(Estante.puestos(f.p).filter(x => (x.x == null ? /@/.test(f.p) : x.m) || al.has(x.n))) }; };
 async function leeFotos(s, l, plano) { // l: [id, archivo original si lo hay (se lee mejor que la guardada)]
   const t = el('p', 'elegido', 'Empezando…'), h = el('h2', '', 'Buscando los productos'); let fallo = false;
-  abre(h, el('p', '', '📍 ' + Plano.nombre(s) + '. Leo los envases y las etiquetas de precio. Tarda un poco.'), t, el('div', 'bts', bot('Seguir con otra foto', '', eligeFoto), bot('Cerrar', '', cierra)));
+  abre(h, el('p', '', '📍 ' + Plano.nombre(s) + '. Leo los envases y las etiquetas de precio. Tarda un poco.'), t, el('div', 'bts', bot('Seguir con otro mueble', '', eligeFoto), bot('Cerrar', '', cierra)));
   for (let i = 0; i < l.length; i++) try {
     const m = await createImageBitmap(l[i][1] || await Fotos.blob(l[i][0])), k = Math.min(1, (IOS ? 3400 : 4200) / Math.max(m.width, m.height)); let g = m; if (k < 1) { g = await createImageBitmap(m, { resizeWidth: Math.round(m.width * k), resizeHeight: Math.round(m.height * k), resizeQuality: 'high' }); m.close(); }
     const r = await leeHoja(g, p => { t.textContent = `Leyendo${l.length > 1 ? ` la foto ${i + 1} de ${l.length}` : ''}… ${Math.round(p * 100)}%`; }, false, true); await Fotos.anota(l[i][0], relee(Estante.actuales(s).find(f => f.id === l[i][0]) || {}, r));
@@ -222,11 +239,12 @@ async function marcador(s, h, nom, al, fin) {
   V.replaceChildren(el('div', 'cab', el('b', '', 'Marca los productos'), bot('Listo', '', sal)), R, txt, el('div', 'herr', modo, bot('＋', '', () => tam(zoom * 1.6)), bot('－', '', () => tam(zoom / 1.6)))); V.hidden = false; tam(1, .5, 0); pinta();
 }
 async function revisaFoto(s, plano, callado, abreMarca) {
-  const F = Estante.actuales(s).filter(f => f.w != null), al = Datos.lee('alias', {}), nom = conocidos(), H = [];
+  const F = Estante.actuales(s).filter(f => f.w != null).sort((a, b) => (a.d || a.s) - (b.d || b.s)), al = Datos.lee('alias', {}), nom = conocidos(), H = [];
+  const salen = new Set(); // lo que sale en dos fotos se pone una vez
   for (let f of F) {
-    const v = Estante.busca(f.w, nom, al), nuevo = f.p == null; if (nuevo) { const no = Estante.puestos(f.n), k = Estante.puestos(f.r); f = await apuntaFoto(s, f, [...k, ...v.filter(x => !x.duda && !cerca(x, no) && !cerca(x, k))].filter((x, i, z) => z.findIndex(y => y.n === x.n) === i), no); }
+    const v = Estante.busca(f.w, nom, al), nuevo = f.p == null; if (nuevo) { const no = Estante.puestos(f.n), k = Estante.puestos(f.r); f = await apuntaFoto(s, f, [...k, ...v.filter(x => !x.duda && !cerca(x, no) && !cerca(x, k))].filter((x, i, z) => z.findIndex(y => y.n === x.n) === i && !salen.has(x.n)), no); }
     const l = Estante.puestos(f.p).map(x => x.n === '?' ? { ...x, n: undefined, duda: true, t: '', ops: [] } : x), no = Estante.puestos(f.n); for (const x of l) { const y = v.find(z => z.n === x.n); if (y) x.k = y.k; }
-    H.push({ f, no, l: [...l, ...v.filter(x => x.duda && !cerca(x, l) && !cerca(x, no))] });
+    l.forEach(x => x.n && salen.add(x.n)); H.push({ f, no, l: [...l, ...v.filter(x => x.duda && !cerca(x, l) && !cerca(x, no))] });
   }
   if (callado) return;
   const dl = el('datalist'); dl.id = 'conocidos'; dl.append(...nom.map(n => { const o = el('option'); o.value = n; return o; }));
@@ -234,7 +252,7 @@ async function revisaFoto(s, plano, callado, abreMarca) {
   const guarda = async h => { h.f = await apuntaFoto(s, h.f, h.l.filter(x => !x.duda || x.m && x.x != null).map(x => x.duda ? { ...x, n: '?' } : x), h.no); };
   const ord = (l, h) => [...Estante.ordena(l.filter(x => x.x != null), h.f.w), ...l.filter(x => x.x == null)];
   const cuenta = () => { const n = H.reduce((a, h) => a + h.l.filter(x => !x.duda).length, 0), d = H.reduce((a, h) => a + h.l.filter(x => x.duda).length, 0); tit.textContent = n || d ? `${n} ${n === 1 ? 'producto' : 'productos'}` + (d ? ` y ${d} por aclarar` : '') : 'No he reconocido nada'; tit.classList.toggle('rojo', d > 0);
-    sub.textContent = '📍 ' + Plano.nombre(s) + (n || d ? '. Van en el mismo orden que en la foto. Quita con la X lo que no esté' + (d ? ' y dime qué es lo marcado en rojo.' : '.') : '. Prueba más cerca, de frente y con luz, o toca en la foto cada producto y ponle nombre.'); };
+    sub.textContent = '📍 ' + Plano.nombre(s) + (n || d ? '. Debajo de cada foto están sus nombres, en el mismo orden. Quita con la X lo que no esté' + (d ? ' y dime qué es lo marcado en rojo.' : '.') : '. Prueba más cerca, de frente y con luz, o toca en la foto cada producto y ponle nombre.'); };
   for (const h of H) {
     const im = el('img'), Z = el('div', 'numerada', im), R = el('div'), M = el('div', 'marcofoto', Z); im.alt = 'Foto de ' + Plano.nombre(s); let mapa = null;
     try { const b = await Fotos.blob(h.f.id), u = URL.createObjectURL(b); im.onload = () => URL.revokeObjectURL(u); im.src = u; mapa = await createImageBitmap(b); } catch (e) { M.replaceChildren(el('p', 'nota', 'La foto se verá cuando haya internet.')); }
@@ -247,6 +265,7 @@ async function revisaFoto(s, plano, callado, abreMarca) {
         I.onchange = () => pon(I.value); I.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); I.blur(); } };
         const q = equis(x.duda ? 'esta marca' : x.n, async () => { h.l.splice(h.l.indexOf(x), 1); if (x.x != null) h.no.push({ ...x, n: x.n || '?' }); else if (x.n) h.no.push({ n: x.n }); if (x.duda && x.k) { al[x.k] = ''; Datos.pon('alias', al); } pinta1(); await guarda(h); });
         const cen = el('div', 'cen'); if (x.duda) cen.append(el('b', '', x.mano ? '¿Qué es esto?' : x.t ? 'No sé qué es. ¿Qué es?' : 'No se lee el nombre. ¿Qué es?'), x.t ? el('span', '', x.ops && x.ops.length ? 'Veo la marca ' + x.t : 'Leo: ' + x.t) : ''); if (x.duda) cen.append(I); else { const b = bot(x.n, 'nom', () => { b.replaceWith(I); I.focus(); }); b.setAttribute('aria-label', x.n + ', cambiar nombre'); cen.append(b); } if (x.duda) { const O = el('div', 'ops', ...(x.ops || []).map(n => bot(n, '', () => pon(n)))); if (x.t && !(x.ops || []).length) O.append(bot('Sí, es ' + x.t, '', () => pon(x.t))); if (O.children.length) cen.append(O); }
+        if (!x.duda && !nom.includes(x.n)) { const p = Estante.propone(x.n, nom.filter(n => !h.l.some(y => y.n === n))), O = [p.si, ...p.ops].filter(Boolean).slice(0, 3); if (O.length) cen.append(el('span', 'pre', 'En el albarán puede ser:'), el('div', 'ops verdes', ...O.map(n => bot(n, '', () => pon(n))))); }
         fila.append(el('i', 'num', '' + num), corte(x), cen, q); R.append(fila);
         if (x.x != null && mapa) { const k = el('button', 'cuadro' + (x.duda ? ' rojo' : ''), el('i', '', '' + num)), p = 8, H1 = 1000 * pr; k.type = 'button'; k.setAttribute('aria-label', `Número ${num}: ${x.duda ? 'sin aclarar' : x.n}`); k.style.cssText = `left:${(x.x - x.w / 2 - p) / 10}%;top:${(x.y - x.h / 2 - p) / H1 * 100}%;width:${(x.w + 2 * p) / 10}%;height:${(x.h + 2 * p) / H1 * 100}%`;
           k.onclick = e => { e.stopPropagation(); fila.scrollIntoView({ block: 'center' }); fila.classList.remove('luz'); void fila.offsetWidth; fila.classList.add('luz'); if (x.duda) I.focus({ preventScroll: true }); }; Z.append(k); fila.firstChild.onclick = () => k.scrollIntoView({ block: 'center', inline: 'center' }); }
@@ -257,7 +276,7 @@ async function revisaFoto(s, plano, callado, abreMarca) {
     im.onclick = e => { const r = im.getBoundingClientRect(); mete({ x: Math.round((e.clientX - r.left) / r.width * 1000), y: Math.round((e.clientY - r.top) / r.width * 1000), w: 60, h: 40 }); };
     const amp = bot('🔍 Ampliar la foto', '', () => { const g = Z.classList.toggle('grande'); amp.textContent = g ? 'Foto entera' : '🔍 Ampliar la foto'; });
     const marcar = () => marcador(s, h, nom, al, async () => { pinta1(); await guarda(h); });
-    C.append(M, el('div', 'bts', bot('✏️ Marcar productos con el dedo', 'fuerte', marcar)), el('div', 'bts', amp, bot('+ Añadir producto', '', () => mete({}))), Fotos.mia(h.f) ? el('div', 'bts', bot('🗑️ Borrar esta foto', 'no', () => borraFoto(s, h.f))) : '', el('p', 'nota', '¿Falta alguno? Márcalo con el dedo y lo leo de cerca.'), R); pinta1(); if (abreMarca && h === H[0]) setTimeout(marcar, 0);
+    C.append(H.length > 1 ? el('h3', '', `Foto ${H.indexOf(h) + 1} de ${H.length}`) : '', M, el('p', 'nota', 'Toca un nombre para corregirlo.'), R, el('p', 'nota', '¿Falta alguno en esta foto?'), el('div', 'bts', bot('✏️ Marcarlo con el dedo', '', marcar), bot('+ Escribirlo', '', () => mete({}))), el('div', 'bts', amp, Fotos.mia(h.f) ? bot('🗑️ Borrar foto', 'no', () => borraFoto(s, h.f)) : '')); pinta1(); if (abreMarca && h === H[0]) setTimeout(marcar, 0);
   }
   // apuntados aquí de antes que no salen en la foto
   const enF = new Set(H.flatMap(h => h.l.map(x => x.n))), A = Datos.vivos().filter(p => { const a = Datos.sitio(p.n); return a && a.fijo && a.ss.includes(s) && !enF.has(p.n); }).map(p => p.n), B = el('div');
@@ -271,7 +290,7 @@ function traeAqui(s) {
 }
 function fotosMapa(R) {
   const n = conFoto().length, pr = Plano.sitios.filter(porRevisar);
-  R.append(el('section', 'grupo gris fotosT', el('h2', '', el('span', '', `📷 Fotos de la tienda (${n} de ${Plano.sitios.length})`)), el('p', 'nota', 'Si algo ha cambiado de sitio, haz una foto nueva: tocas en el plano qué mueble es, la haces, y la app pone sola los productos que ve. Que no salgan clientes. Para ver las que hay, toca el mueble en el mapa.'), bot('📷 Hacer foto de un mueble', 'lupa', eligeFoto), pr.length ? bot(`🔎 Revisar lo visto en ${pr.length === 1 ? Plano.nombre(pr[0]) : pr.length + ' muebles'}`, 'lupa', () => verSitio(pr[0])) : '', n ? bot('Enviar las fotos en un PDF', 'lupa', mandaAlbum) : ''));
+  R.append(el('section', 'grupo gris fotosT', el('h2', '', el('span', '', `📷 Fotos de la tienda (${n} de ${Plano.sitios.length})`)), el('p', 'nota', 'Si algo ha cambiado de sitio, haz una foto nueva: tocas en el plano qué mueble es, haces todas las que necesites y, al terminar, la app saca los nombres. Que no salgan clientes. Para ver las que hay, toca el mueble en el mapa.'), bot('📷 Hacer foto de un mueble', 'lupa', eligeFoto), pr.length ? bot(`🔎 Revisar lo visto en ${pr.length === 1 ? Plano.nombre(pr[0]) : pr.length + ' muebles'}`, 'lupa', () => verSitio(pr[0])) : '', n ? bot('Enviar las fotos en un PDF', 'lupa', mandaAlbum) : ''));
 }
 async function mandaAlbum(e) {
   const b = e.target, l = []; b.disabled = true; b.textContent = 'Preparando…';

@@ -1,22 +1,22 @@
 {
  "app": "caducidades",
- "v": 33,
- "nombre": "0.010 beta",
+ "v": 34,
+ "nombre": "0.011 beta",
  "cambios": [
-  "Marca con el dedo en la foto los productos que falten y la app los lee de cerca.",
-  "Lista en cada mueble para quitar, corregir y añadir. Botón para borrar una foto."
+  "Varias fotos seguidas del mismo mueble: «Otra foto» o «Terminar». Los nombres salen al final, debajo de cada foto.",
+  "Empareja los nombres del envase con los del albarán aunque vengan abreviados."
  ],
  "f": {
   "albaran.js": "fe74a6cdd7348e7626ac4d9168c01671c9526caa7468be4e3ef331a3be975267",
-  "app.js": "04493e929c1ea0e8a003c09af49ee0f8c1fe65af25142031c03d64d67e8a276f",
+  "app.js": "5a56f2c20cd38f22c9606e8fb575e344b1d6db87bbe6f872710bb4102124c71e",
   "datos.js": "1791f754b7212b01e1e14b08ce545c0a507b0414786ce4956e7732badccc4b54",
-  "estante.js": "2fc2a73a2f64a7ed688b61f92b8b6b24599bb181743d322a3df9126c894d6a71",
-  "estilo.css": "05059f358a019d29ad91519e8d432bd8aabb7729b1fdf67ebfba74ba918be78a",
+  "estante.js": "016dc3b594a4b0336bac759e2050a4589ca1ae5896aabab1edbd6df443b72457",
+  "estilo.css": "42d163edb06a61c34749d3c4eeea1cd1294f49d62905ad1cc8ccff1906c9ec01",
   "fonts/b500.woff2": "2bb52fb4fc06f72bb4207d0ef3961530ae27fb9cddbda5581d70b14ba44e3d4e",
   "fonts/b600.woff2": "87bea23eaaaeb69ed2a687734cdb54e8dd37f9abd02b19501d744a20e154e77a",
   "fonts/b700.woff2": "988f33884418f5bf58b16429866b8aa53e1327c2cdfac43a09a00c86e1a3a133",
   "fonts/c700.woff2": "86e035b00784f53b78bf6caa24bf8b495dbaee9e1e30ca93ece67544296b297f",
-  "fotos.js": "a75ae1af29f32e00c7380a4e64ad92b38fb7325f0327a3440db44c7a59d91b1d",
+  "fotos.js": "40834b2cccec7710b70e0c99a8711450277b00bfad7e9d24c18f3b331907b6da",
   "gente.js": "0a98f3ed17caace0c26f6ff13b16c974d9fadc25f4455c6b4390c85f16574b17",
   "index.html": "3f5deef0443d261a7f2a4215fa58cc23f90505352e30c6ae471cb779b2fb1c90",
   "lector.js": "725ce96d3498c89ab6f9aa32c4619e2ec116ee95cb5742eb6c7fa0f7fc4c6823",

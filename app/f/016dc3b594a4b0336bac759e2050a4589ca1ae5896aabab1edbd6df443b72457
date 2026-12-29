@@ -12,9 +12,9 @@ const Estante = (() => {
   // cada texto: qué pone, centro, alto, ancho y seguridad de la lectura (0 a 99)
   const jun = t => pl(t).replace(/[^A-Z0-9Ñ]/g, ''), MJ = MARCAS.map(m => [jun(m), m]);
   const GEN = new Set(['MUFFINS', 'SOBAOS', 'MAGDALENAS', 'GALLETAS', 'BARQUILLOS', 'CROISSANT', 'NAPOLITANAS', 'BISCOTES', 'ROLLINO', 'PISTACCHIO', 'PIPASTIJUANA', 'BUENO', 'VALOR', 'HERO']);
-  function marca(t) { const j = jun(t); if (j.length < 4) return null; for (const [k, m] of MJ) if (j === k || j.length > 4 && dist(j, k, 1) < 2 || k.length > 8 && dist(j, k, 2) < 3 || j.length > 5 && j.length === k.length && j[0] === k[0] && j.slice(-2) === k.slice(-2) && dist(j, k, 2) < 3 || j.length > 3 && j.length >= k.length * .57 && (k.endsWith(j) || k.startsWith(j)) || j.length > 5 && m.includes(' ') && pl(m).split(' ').some(q => q === j || q.length > 6 && dist(q, j, 2) < 3)) return m; return null; }
+  function marca(t) { const j = jun(t); if (j.length < 4 || vacia(j)) return null; for (const [k, m] of MJ) if (j === k || j.length > 4 && dist(j, k, 1) < 2 || k.length > 8 && dist(j, k, 2) < 3 || j.length > 5 && j.length === k.length && j[0] === k[0] && j.slice(-2) === k.slice(-2) && dist(j, k, 2) < 3 || j.length > 3 && j.length >= k.length * .57 && (k.endsWith(j) || k.startsWith(j)) || j.length > 5 && m.includes(' ') && pl(m).split(' ').some(q => q === j || q.length > 6 && dist(q, j, 2) < 3)) return m; return null; }
   // marcas que ya son el producto
-  const PROD = new Set(['TOSTARICA', 'OREO', 'PRINCIPE', 'MARBU', 'CHIPSAHOY', 'FILIPINOS', 'DIGESTIVE', 'CHIQUILIN', 'KITKAT', 'NESQUIK', 'LACASITOS', 'CONGUITOS', 'SNICKERS', 'TWIX', 'BOUNTY', 'MALTESERS', 'MARS', 'SMINT', 'TICTAC', 'BOLLYCAO', 'PANTERAROSA', 'TIGRETON', 'PHOSKITOS', 'BONY', 'KNOPPERS', 'SNATTS', 'MAGNUM', 'CORNETTO', 'BIFRUTAS', 'NUTELLA', 'BELVITA', 'TUC', 'RITZ']);
+  const PROD = new Set(['TOSTARICA', 'OREO', 'PRINCIPE', 'MARBU', 'CHIPSAHOY', 'FILIPINOS', 'DIGESTIVE', 'CHIQUILIN', 'KITKAT', 'NESQUIK', 'LACASITOS', 'CONGUITOS', 'SNICKERS', 'TWIX', 'BOUNTY', 'MALTESERS', 'MARS', 'SMINT', 'TICTAC', 'BOLLYCAO', 'PANTERAROSA', 'TIGRETON', 'PHOSKITOS', 'BONY', 'KNOPPERS', 'SNATTS', 'MAGNUM', 'CORNETTO', 'BIFRUTAS', 'NUTELLA', 'BELVITA', 'TUC', 'RITZ', 'HEINEKEN', 'AMSTEL', 'CRUZCAMPO', 'CORONITA', 'REDBULL', 'NESTEA', 'AQUARIUS', 'SPRITE', 'COCACOLA', 'PEPSI', 'ESTRELLAGALICIA', 'ESTRELLADAMM']);
   // cada texto: qué pone, centro, alto, ancho y seguridad de la lectura (0 a 99). Con «€» delante, es de una etiqueta de precio
   const lee = w => (w || '').split('|').map(z => { const m = z.match(/^(.*)@(\d+),(\d+),(\d+)(?:,(\d+),(\d+))?$/); if (!m) return null; const e = m[1][0] === '€', t = e ? m[1].slice(1) : m[1]; return { t, e, x: +m[2], y: +m[3], h: +m[4], w: +(m[5] || m[4] * t.length * .5), s: +(m[6] || 90), p: pal(t), j: jun(t) }; }).filter(Boolean);
   const escribe = r => { const e = v => Math.max(1, Math.round(v / r.ancho * 1000)); return 'v4|' + r.lineas.filter(l => l.e || l.t === '?' || /[A-Za-zÀ-ÿ]{2}/.test(l.t)).map(l => `${l.e ? '€' : ''}${l.t.replace(/[|@€]/g, ' ').slice(0, 60)}@${e(l.x)},${e(l.y)},${e(l.h)},${e(l.w)},${Math.min(99, Math.round(l.s * 100))}`).slice(0, 280).join('|'); };
@@ -82,6 +82,8 @@ const Estante = (() => {
       if (r.v === 2) { if (y && y[0] && !(y[1].n && y[1].n !== n && y[0] <= y[1].kn)) Object.assign(y[1], { n, kn: y[0], duda: false }); else R.push({ t: n, n, v: q, kn: q.length, ...marco(r.ls) }); }
       else if (nombres.filter(o => o !== n && pal(o)[0] === q[0]).length < 1 && y && y[0] && !y[1].n && y[1].v.every(b => igual(b, q[0]) || MJ.some(([k]) => k.includes(b)))) Object.assign(y[1], { n, kn: 1, duda: false });
       else { const d = R.find(x => (x.solo || x.duda) && !x.n && x.v.some(b => igual(q[0], b))); if (d) { d.duda = true; (d.ops = d.ops || []).push(n); } } }
+    // y los que en el albarán vienen abreviados o dichos de otra forma
+    for (const x of R) if (!x.n && !x.solo && !x.duda && x.t) { const q = propone(x.t, nombres.filter(n => !R.some(y => y.n === n))); if (q.si) x.n = q.si; }
     // letreros grandes que no se entienden y no son de una etiqueta ni están junto a algo ya visto
     for (const l of T.filter(l => l.t === '?' && !l.e && l.h >= Math.max(lim, 16) && !borde(l) && !enEt(l))) if (!R.some(o => Math.abs(o.x - l.x) < (o.w + l.w) / 2 + 12 && Math.abs(o.y - l.y) < (o.h + l.h) / 2 + 45)) R.push({ duda: true, t: '', v: [], ...marco([l]) });
     const o = []; for (const x of R) { const k = x.v.slice().sort().join(' '), a = k && alias && alias[k]; if (a === '') continue; const m = { x: x.x, y: x.y, w: x.w, h: x.h, k: k || null }; if (a) o.push({ n: a, ...m }); else if (!x.n && (x.duda || x.solo)) o.push({ duda: true, t: x.t, ops: x.ops || [], ...m }); else o.push({ n: x.n || x.t, ...m }); }
@@ -97,15 +99,34 @@ const Estante = (() => {
     const r = nombra(g), v = pal(r.t), k = v.slice().sort().join(' '), ops = nombres.filter(n => { const q = pal(n)[0]; return q && q.length > 3 && v.some(x => igual(q, x)); }).slice(0, 8); if (k && alias && alias[k]) return { n: alias[k], k };
     return r.t.length < 3 || r.s < 80 || r.solo || !r.m && v.length < 2 && r.s < 95 ? { duda: true, t: r.t, ops, k: k || null } : { n: r.t, k };
   }
+  /* ----- El albarán abrevia y el envase no: «CHIP CHOCO S/GLUTEN 150GR» y «Gullón Sin Gluten Chip Choco» son lo mismo ----- */
+  const SIN = { CHOCOLATE: 'CHOCO', CHOC: 'CHOCO', DIPPED: 'BANADA', BANADAS: 'BANADA', BANADO: 'BANADA', BANADOS: 'BANADA', NOCCIOLA: 'AVELLANA', LATTE: 'LECHE', MILK: 'LECHE', STRAWBERRY: 'FRESA', CHEESE: 'QUESO', ORANGE: 'NARANJA', VANILLA: 'VAINILLA', PISTACHO: 'PISTACCHIO', PIST: 'PISTACCHIO', PEANUT: 'CACAHUETE', HAZELNUT: 'AVELLANA', RASPBERRY: 'FRAMBUESA', BANANA: 'PLATANO', WHITE: 'BLANCO', DARK: 'NEGRO', BACON: 'BEICON', CHICKEN: 'POLLO', TUNA: 'ATUN', HAM: 'JAMON', SALT: 'SAL', COCOA: 'CACAO', SDWICH: 'SANDWICH', NDWICH: 'SANDWICH', SAND: 'SANDWICH', GTAS: 'GALLETAS', GALL: 'GALLETAS', PTAS: 'PATATAS', PAT: 'PATATAS' };
+  const trozos = n => { // palabras que cuentan; las marcas, como una sola
+    const W = pl(n).replace(/\bS\/\s?(?=[A-Z]{3})/g, 'SIN ').replace(/\d+([.,]\d+)?\s?(GRS?|GMS|G|ML|CL|KG|L|LT|M|C|U|UDS?|X\d*)\b\.?/g, ' ').split(/[^A-Z0-9Ñ&]+/).filter(Boolean), r = [];
+    for (let i = 0; i < W.length; i++) { const d = W[i + 1] && marca(W[i] + W[i + 1]); if (d && d.includes(' ') && jun(d).length <= (W[i] + W[i + 1]).length + 1) { r.push({ t: jun(d), m: true }); i++; continue; } const m = marca(W[i]); if (m && !GEN.has(jun(m)) && jun(m).length <= W[i].length + 1) { r.push({ t: jun(m), m: true }); continue; } const w = SIN[W[i]] || W[i]; if (w.length > 1 && !/^\d+$/.test(w) && !vacia(w) && !r.some(x => x.t === w)) r.push({ t: w }); }
+    return r;
+  };
+  const mismo = (a, b) => { const [c, l] = a.length < b.length ? [a, b] : [b, a]; return a === b || c.length > 2 && l.startsWith(c) || igual(a, b) || c.length > 3 && l.length > 5 && c[0] === l[0] && l.length > c.length + 1 && (() => { let i = 0; for (const x of l) if (x === c[i]) i++; return i === c.length && !/[AEIOU]{2}|[AEIOU]$/.test(c.slice(1)); })(); };
+  /** De 0 a 1, cuánto se parecen dos nombres. 1: todas las palabras del más corto están en el otro. */
+  function parecido(a, b) {
+    const A = trozos(a), B = trozos(b); if (!A.length || !B.length) return { p: 0, k: 0 }; const ma = A.filter(x => x.m), mb = B.filter(x => x.m); if (ma.length && mb.length && !ma.some(x => mb.some(y => mismo(x.t, y.t)))) return { p: 0, k: 0 };
+    const pe = x => x.m ? 1.5 : VAGAS.test(x.t) || x.t.length < 4 ? .7 : 1.2, [C, L] = A.length <= B.length ? [A, B] : [B, A]; let s = 0, t = 0, k = 0, fuerte = 0; for (const x of C) { if (x.m && (!L.some(y => y.m) || ma.some(z => mb.some(y => mismo(z.t, y.t))) && !L.some(y => mismo(x.t, y.t)))) continue; t += pe(x); if (L.some(y => mismo(x.t, y.t))) { s += pe(x); k++; if (!x.m && pe(x) > 1) fuerte++; } }
+    return { p: t ? s / t : 0, k, fuerte, largo: B.filter(y => !A.some(x => mismo(x.t, y.t))).length }; /* largo: lo que dice el albarán y no el envase */
+  }
+  /** Los nombres más parecidos: { si: el que es seguro, ops: los que podrían ser }. */
+  function propone(n, nombres) {
+    const c = nombres.map(o => ({ o, ...parecido(n, o) })).filter(x => x.p >= .5 && (x.k > 1 || x.fuerte || x.p > .99 && trozos(x.o).concat(trozos(n)).some(y => PROD.has(y.t)))).sort((a, b) => b.p * b.k - a.p * a.k || a.largo - b.largo), a = c[0];
+    const si = a && a.p > .99 && a.k > 1 && (a.fuerte || a.k > 2) && !(c[1] && c[1].p > .99 && c[1].k === a.k && c[1].largo === a.largo) ? a.o : null; return { si, ops: c.filter(x => x.o !== si).slice(0, 3).map(x => x.o) };
+  }
   let cache = new Map();
   /** Muebles en cuyas últimas fotos se ve ese producto. */
   function donde(n) {
     if (cache.has(n)) return cache.get(n); const r = [];
-    for (const s of Plano.sitios) for (const f of actuales(s)) { if (puestos(f.n).some(x => x.n === n)) continue; const L = puestos(f.p).flatMap((x, i) => lee(`${x.n}@${i * 999},0,1`)); if (mira(n, L).v === 2 || mira(n, lee(f.w).filter(l => l.s >= 60 && l.p.length)).v === 2) { r.push(s); break; } }
+    for (const s of Plano.sitios) for (const f of actuales(s)) { if (puestos(f.n).some(x => x.n === n)) continue; if (puestos(f.p).some(x => x.n === n || propone(n, [x.n]).si) || mira(n, lee(f.w).filter(l => l.s >= 60 && l.p.length)).v === 2) { r.push(s); break; } }
     const v = r.length ? r : null; cache.set(n, v); return v;
   }
   // un mueble puede necesitar varias fotos: valen todas las del mismo rato que la última
   const actuales = s => { const F = Fotos.mueble(s); return F.filter(f => (F[0].d || F[0].s) - (f.d || f.s) < 432e5); };
-  return { leida: f => /^v4(\||$)/.test(f.w || ''), busca, deCaja, ordena, puestos, apunta, donde, actuales, escribe, lee, mira, olvida() { cache = new Map(); } };
+  return { leida: f => /^v4(\||$)/.test(f.w || ''), busca, deCaja, propone, ordena, puestos, apunta, donde, actuales, escribe, lee, mira, olvida() { cache = new Map(); } };
 })();
 if (typeof module !== 'undefined') module.exports = Estante;

@@ -3,7 +3,7 @@
 // t: 'm' mueble (m: cuál) · 'p' pedido guardado (k: productos) · 'a' hoja de un pedido (o: qué pedido)
 const Fotos = (() => {
   let M = {}, hasta = Datos.lee('hastaF', 0), avisa = () => { }, curso = null;
-  const HACE = 60 * 864e5, POR = 4, id = () => 'f' + Gente.azar(14).toLowerCase();
+  const HACE = 60 * 864e5, POR = 4, TANDA = 16, id = () => 'f' + Gente.azar(14).toLowerCase();
   const db = new Promise((si, no) => { const r = indexedDB.open('fotos', 1); r.onupgradeneeded = () => { r.result.createObjectStore('meta', { keyPath: 'id' }); r.result.createObjectStore('img'); }; r.onsuccess = () => si(r.result); r.onerror = () => no(r.error); }); db.catch(() => { });
   const haz = async (s, modo, f) => { const t = (await db).transaction(s, modo), q = f(t); return new Promise((si, no) => { t.oncomplete = () => si(q && q.result); t.onerror = t.onabort = () => no(t.error || Error('sin sitio')); }); };
   const lista = haz('meta', 'readonly', t => t.objectStore('meta').getAll()).then(l => { for (const x of l || []) M[x.id] = x; avisa(); }).catch(() => { });
@@ -20,10 +20,10 @@ const Fotos = (() => {
   async function anade(d, blob) { await lista; const x = { id: d.id || id(), ...d, u: Gente.yo ? Gente.yo.uid : null, s: Date.now(), d: Date.now(), sube: true }; await pon(x, blob); limpia(); sincroniza(); return x.id; }
   async function anota(i, c) { const x = M[i]; if (!x || x.b || !mia(x)) return; await pon({ ...x, ...c, v: (x.v || 0) + 1, sube: !!Gente.yo }); sincroniza(); }
   async function borra(i) { const x = M[i]; if (!x || x.b) return; await pon({ ...x, b: true, sube: !!Gente.yo }); sincroniza(); }
-  // de cada mueble quedan las 4 últimas, y de los pedidos lo de 60 días. Entre todos, limpia el encargado
+  // de cada mueble quedan las de la última tanda (hasta 16) y, de antes, las 4 últimas, y de los pedidos lo de 60 días. Entre todos, limpia el encargado
   function limpia() {
     if (Gente.yo && !Gente.yo.dueno) return; const n = {};
-    for (const x of vivas(() => true)) if (x.t === 'm' ? (n[x.m] = (n[x.m] || 0) + 1) > POR : (x.d || x.s) < Date.now() - HACE) borra(x.id);
+    const ult = {}; for (const x of vivas(() => true)) if (x.t === 'm' ? (ult[x.m] = ult[x.m] || x.d || x.s, n[x.m] = (n[x.m] || 0) + 1) > (ult[x.m] - (x.d || x.s) < 432e5 ? TANDA : POR) : (x.d || x.s) < Date.now() - HACE) borra(x.id);
   }
   function sincroniza() { if (!Gente.yo) return Promise.resolve(); if (curso) { curso.otra = true; return curso; } const p = curso = vuelta().catch(() => { }).finally(() => { curso = null; if (p.otra) sincroniza(); }); return p; }
   async function vuelta() {
