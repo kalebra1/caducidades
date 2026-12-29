@@ -94,10 +94,9 @@ const Estante = (() => {
   const apunta = l => l.map(x => x.n.replace(/[|@]/g, ' ').trim() + (x.x == null ? '' : '@' + [x.x, x.y, x.w, x.h].map(Math.round).join() + (x.m ? ',1' : ''))).join('|');
   /** Lo que hay dentro de un recuadro hecho a mano: es un solo producto. */
   function deCaja(w, nombres, alias) {
-    const T = lee(w), L = T.filter(l => l.s >= 55 && l.t !== '?' && l.p.length), e = L.filter(l => l.e && l.s >= 85)[0]; let b = null; for (const n of nombres) { const r = mira(n, L.map(l => ({ ...l, x: 0, y: 0 }))); if (r.v === 2 && (!b || r.k > b.k)) b = { n, k: r.k }; }
-    if (b) return { n: b.n }; const g = T.filter(l => !l.e && l.t !== '?' && l.s >= 55 && (l.p.length || marca(l.t) || l.j === 'SIN')); if (e && !g.length) return { n: e.t.toUpperCase() }; if (!g.length) return { duda: true, t: '', ops: [] };
-    const r = nombra(g), v = pal(r.t), k = v.slice().sort().join(' '), ops = nombres.filter(n => { const q = pal(n)[0]; return q && q.length > 3 && v.some(x => igual(q, x)); }).slice(0, 8); if (k && alias && alias[k]) return { n: alias[k], k };
-    return r.t.length < 3 || r.s < 80 || r.solo || !r.m && v.length < 2 && r.s < 95 ? { duda: true, t: r.t, ops, k: k || null } : { n: r.t, k };
+    const g = lee(w).filter(l => l.t !== '?' && l.s >= 50 && l.j.length > 1); if (!g.length) return { n: '' };
+    const r = nombra(g), t = (r.t.length > 2 ? r.t : g.slice().sort((a, b) => a.y - b.y).map(l => l.t).join(' ')).toUpperCase().replace(/\s+/g, ' ').trim(), k = r.solo ? null : pal(t).slice().sort().join(' ') || null; /* la marca sola no enseña cuál es */ if (k && alias && alias[k]) return { n: alias[k], k };
+    const q = propone(t, nombres); return { n: q.si || t, k, ops: q.si ? [] : q.ops };
   }
   /* ----- El albarán abrevia y el envase no: «CHIP CHOCO S/GLUTEN 150GR» y «Gullón Sin Gluten Chip Choco» son lo mismo ----- */
   const SIN = { CHOCOLATE: 'CHOCO', CHOC: 'CHOCO', DIPPED: 'BANADA', BANADAS: 'BANADA', BANADO: 'BANADA', BANADOS: 'BANADA', NOCCIOLA: 'AVELLANA', LATTE: 'LECHE', MILK: 'LECHE', STRAWBERRY: 'FRESA', CHEESE: 'QUESO', ORANGE: 'NARANJA', VANILLA: 'VAINILLA', PISTACHO: 'PISTACCHIO', PIST: 'PISTACCHIO', PEANUT: 'CACAHUETE', HAZELNUT: 'AVELLANA', RASPBERRY: 'FRAMBUESA', BANANA: 'PLATANO', WHITE: 'BLANCO', DARK: 'NEGRO', BACON: 'BEICON', CHICKEN: 'POLLO', TUNA: 'ATUN', HAM: 'JAMON', SALT: 'SAL', COCOA: 'CACAO', SDWICH: 'SANDWICH', NDWICH: 'SANDWICH', SAND: 'SANDWICH', GTAS: 'GALLETAS', GALL: 'GALLETAS', PTAS: 'PATATAS', PAT: 'PATATAS' };
@@ -115,18 +114,17 @@ const Estante = (() => {
   }
   /** Los nombres más parecidos: { si: el que es seguro, ops: los que podrían ser }. */
   function propone(n, nombres) {
-    const c = nombres.map(o => ({ o, ...parecido(n, o) })).filter(x => x.p >= .5 && (x.k > 1 || x.fuerte || x.p > .99 && trozos(x.o).concat(trozos(n)).some(y => PROD.has(y.t)))).sort((a, b) => b.p * b.k - a.p * a.k || a.largo - b.largo), a = c[0];
+    const c = nombres.map(o => ({ o, ...parecido(n, o) })).filter(x => x.p >= .6 && (x.k > 1 || x.fuerte || x.p > .99 && trozos(x.o).concat(trozos(n)).some(y => PROD.has(y.t)))).sort((a, b) => b.p * b.k - a.p * a.k || a.largo - b.largo), a = c[0];
     const si = a && a.p > .99 && a.k > 1 && (a.fuerte || a.k > 2) && !(c[1] && c[1].p > .99 && c[1].k === a.k && c[1].largo === a.largo) ? a.o : null; return { si, ops: c.filter(x => x.o !== si).slice(0, 3).map(x => x.o) };
   }
   let cache = new Map();
   /** Muebles en cuyas últimas fotos se ve ese producto. */
   function donde(n) {
     if (cache.has(n)) return cache.get(n); const r = [];
-    for (const s of Plano.sitios) for (const f of actuales(s)) { if (puestos(f.n).some(x => x.n === n)) continue; if (puestos(f.p).some(x => x.n === n || propone(n, [x.n]).si) || mira(n, lee(f.w).filter(l => l.s >= 60 && l.p.length)).v === 2) { r.push(s); break; } }
+    for (const s of Plano.sitios) for (const f of actuales(s)) { if (puestos(f.n).some(x => x.n === n)) continue; if (puestos(f.p).some(x => x.n === n || propone(n, [x.n]).si)) { r.push(s); break; } }
     const v = r.length ? r : null; cache.set(n, v); return v;
   }
-  // un mueble puede necesitar varias fotos: valen todas las del mismo rato que la última
-  const actuales = s => { const F = Fotos.mueble(s); return F.filter(f => (F[0].d || F[0].s) - (f.d || f.s) < 432e5); };
+  const actuales = s => Fotos.mueble(s);
   return { leida: f => /^v4(\||$)/.test(f.w || ''), busca, deCaja, propone, ordena, puestos, apunta, donde, actuales, escribe, lee, mira, olvida() { cache = new Map(); } };
 })();
 if (typeof module !== 'undefined') module.exports = Estante;

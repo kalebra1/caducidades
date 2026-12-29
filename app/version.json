@@ -1,24 +1,25 @@
 {
  "app": "caducidades",
- "v": 35,
- "nombre": "0.012 beta",
+ "v": 36,
+ "nombre": "0.013 beta",
  "cambios": [
-  "Las fotos de cada mueble quedan guardadas detrás del botón «Ver fotos de productos», para no borrarlas sin querer."
+  "Las fotos se guardan y luego vas foto a foto señalando los nombres con el dedo.",
+  "La app solo lee lo que le señalas, así que ya no marca cosas que no son y es rápido."
  ],
  "f": {
   "albaran.js": "fe74a6cdd7348e7626ac4d9168c01671c9526caa7468be4e3ef331a3be975267",
-  "app.js": "a60cfd88fc14f92dd3b1fd59f08f8a6f732ee5907f71c6c94610b5b9f912dd2f",
+  "app.js": "a19f7effa4a9f3a328bf7cf414c0fb2cac2cd1c1fb2f190df509a135dfbf1661",
   "datos.js": "1791f754b7212b01e1e14b08ce545c0a507b0414786ce4956e7732badccc4b54",
-  "estante.js": "016dc3b594a4b0336bac759e2050a4589ca1ae5896aabab1edbd6df443b72457",
-  "estilo.css": "95a1a0a9ae71c284ac39e43e8eb04339ad23f57f194c97aa4747b70f62805263",
+  "estante.js": "6c7e26cce6caad3c0ff0af0a4143613961e2a063e2314288a5ad01058cdea72c",
+  "estilo.css": "919f382a9b43eae476237194deed81fcb909ecd2460401056fdac3fb7595e8b6",
   "fonts/b500.woff2": "2bb52fb4fc06f72bb4207d0ef3961530ae27fb9cddbda5581d70b14ba44e3d4e",
   "fonts/b600.woff2": "87bea23eaaaeb69ed2a687734cdb54e8dd37f9abd02b19501d744a20e154e77a",
   "fonts/b700.woff2": "988f33884418f5bf58b16429866b8aa53e1327c2cdfac43a09a00c86e1a3a133",
   "fonts/c700.woff2": "86e035b00784f53b78bf6caa24bf8b495dbaee9e1e30ca93ece67544296b297f",
-  "fotos.js": "40834b2cccec7710b70e0c99a8711450277b00bfad7e9d24c18f3b331907b6da",
+  "fotos.js": "deb1c3c1363c7ccf7548f5de655274bd2ad54360adfb2befb4d5724d056bd9af",
   "gente.js": "0a98f3ed17caace0c26f6ff13b16c974d9fadc25f4455c6b4390c85f16574b17",
   "index.html": "3f5deef0443d261a7f2a4215fa58cc23f90505352e30c6ae471cb779b2fb1c90",
-  "lector.js": "725ce96d3498c89ab6f9aa32c4619e2ec116ee95cb5742eb6c7fa0f7fc4c6823",
+  "lector.js": "cbeeffc2f20d593d02ec5f8a25e9b6e0ed513be2667dd5044aef7c8f488a1c2b",
   "ocr/chars.json": "7ab13ca9a06aecf16434e4913540ffd3ce18732517742d73891b252082cb9186",
   "ocr/det.onnx": "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f",
   "ocr/ort.mjs": "51bd7168175767324ab0acfcfc4ca94a096a3826e3ebac9ccc4f195eb865f8dd",

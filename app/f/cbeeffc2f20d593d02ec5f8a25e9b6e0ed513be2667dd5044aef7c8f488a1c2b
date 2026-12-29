@@ -156,11 +156,18 @@ async function estante(img, aviso) {
   return { lineas: l, ancho: img.width, alto: img.height };
 }
 
+// Un nombre señalado con el dedo: solo ese trozo
+async function caja(img) {
+  const l = []; for (const c of (await detecta(img, 960)).sort((a, b) => b.w * b.h - a.w * a.h).slice(0, 14)) { let r; if (c.h > c.w * 1.6) { const v = { cx: c.cx, cy: c.cy, w: c.h, h: c.w, a: c.a + Math.PI / 2 }, x = await lee(img, v, false), y = await lee(img, v, true); r = x.s > y.s ? x : y; } else r = await lee(img, c, false); if (r.t.length > 1 && r.s > .45) l.push({ t: r.t, s: r.s, x: c.cx, y: c.cy, w: c.w, h: c.h }); }
+  if (!l.length) { const r = await lee(img, { cx: img.width / 2, cy: img.height / 2, w: img.width, h: img.height, a: 0 }, false); if (r.t.length > 2 && r.s > .6) l.push({ t: r.t, s: r.s, x: img.width / 2, y: img.height / 2, w: img.width, h: img.height }); }
+  return { lineas: l, ancho: img.width, alto: img.height };
+}
+
 let cola = Promise.resolve();
 self.onmessage = e => {
   const { id, img, lado, trozo, foto } = e.data;
   cola = cola.then(async () => {
-    try { await lista; postMessage({ id, ok: foto ? await estante(img, p => postMessage({ id, p })) : trozo ? await zona(img) : await hoja(img, p => postMessage({ id, p }), lado) }); }
+    try { await lista; postMessage({ id, ok: foto === 'caja' ? await caja(img) : foto ? await estante(img, p => postMessage({ id, p })) : trozo ? await zona(img) : await hoja(img, p => postMessage({ id, p }), lado) }); }
     catch (x) { postMessage({ id, error: String(x && x.message || x) }); }
     if (img.close) img.close();
   });
