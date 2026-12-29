@@ -1,0 +1,145 @@
+// Lector de texto. Corre en un hilo aparte (Worker) para no congelar la pantalla. No usa internet.
+import * as ort from './ocr/ort.mjs';
+let det, rec, chars;
+const lista = (async () => {
+  const base = new URL('./ocr/', import.meta.url).href;
+  ort.env.wasm.wasmPaths = { wasm: base + 'ort.wasm' };
+  ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
+  const carga = async n => new Uint8Array(await (await fetch(base + n)).arrayBuffer());
+  chars = await (await fetch(base + 'chars.json')).json();
+  const op = { executionProviders: ['wasm'], graphOptimizationLevel: 'all' };
+  det = await ort.InferenceSession.create(await carga('det.onnx'), op);
+  rec = await ort.InferenceSession.create(await carga('rec.onnx'), op);
+})();
+
+const lienzo = (w, h) => { const c = new OffscreenCanvas(w, h); return [c, c.getContext('2d', { willReadFrequently: true })]; };
+
+function tensor(datos, w, h) { // BGR, de -1 a 1
+  const n = w * h, f = new Float32Array(3 * n);
+  for (let i = 0, j = 0; i < n; i++, j += 4) { f[i] = datos[j + 2] / 127.5 - 1; f[i + n] = datos[j + 1] / 127.5 - 1; f[i + 2 * n] = datos[j] / 127.5 - 1; }
+  return new ort.Tensor('float32', f, [1, 3, h, w]);
+}
+
+function gira(img, g) { // g en cuartos de vuelta
+  if (!g) return img;
+  const w = img.width, h = img.height, [c, x] = lienzo(g % 2 ? h : w, g % 2 ? w : h);
+  x.translate(c.width / 2, c.height / 2); x.rotate(g * Math.PI / 2); x.drawImage(img, -w / 2, -h / 2); return c;
+}
+
+// Rectángulo inclinado más ajustado alrededor de unos puntos
+function rectangulo(p) {
+  p.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const medio = q => { const s = []; for (const k of q) { while (s.length > 1 && cr(s[s.length - 2], s[s.length - 1], k) <= 0) s.pop(); s.push(k); } s.pop(); return s; };
+  const H = medio(p).concat(medio(p.slice().reverse())); if (H.length < 3) return null;
+  let best = null;
+  for (let i = 0; i < H.length; i++) {
+    const a = H[i], b = H[(i + 1) % H.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!L) continue;
+    const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+    for (const k of H) { const u = k[0] * ux + k[1] * uy, v = -k[0] * uy + k[1] * ux; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+    const A = (u1 - u0) * (v1 - v0);
+    if (!best || A < best.A) { const u = (u0 + u1) / 2, v = (v0 + v1) / 2; best = { A, cx: u * ux - v * uy, cy: u * uy + v * ux, w: u1 - u0, h: v1 - v0, a: Math.atan2(uy, ux) }; }
+  }
+  if (!best) return null;
+  while (best.a > Math.PI / 4) { best.a -= Math.PI / 2;[best.w, best.h] = [best.h, best.w]; }
+  while (best.a <= -Math.PI / 4) { best.a += Math.PI / 2;[best.w, best.h] = [best.h, best.w]; }
+  return best;
+}
+
+async function detecta(img, lado) {
+  const e = Math.min(1.5, lado / Math.max(img.width, img.height));
+  const w = Math.max(32, Math.round(img.width * e / 32) * 32), h = Math.max(32, Math.round(img.height * e / 32) * 32);
+  const [, x] = lienzo(w, h); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, w, h);
+  const r = await det.run({ [det.inputNames[0]]: tensor(x.getImageData(0, 0, w, h).data, w, h) });
+  const P = r[det.outputNames[0]].data, visto = new Uint8Array(w * h), cajas = [], pila = [];
+  const fx = img.width / w, fy = img.height / h;
+  for (let i = 0; i < P.length; i++) {
+    if (visto[i] || P[i] < .3) continue;
+    pila.push(i); visto[i] = 1; const filas = new Map(); let n = 0, s = 0;
+    while (pila.length) {
+      const k = pila.pop(), kx = k % w, ky = (k / w) | 0; n++; s += P[k];
+      const f = filas.get(ky); if (!f) filas.set(ky, [kx, kx]); else { if (kx < f[0]) f[0] = kx; if (kx > f[1]) f[1] = kx; }
+      for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) {
+        const nx = kx + dx, ny = ky + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const q = ny * w + nx; if (!visto[q] && P[q] >= .3) { visto[q] = 1; pila.push(q); }
+      }
+    }
+    if (n < 12 || s / n < .5) continue;
+    const pts = []; for (const [y, [a, b]] of filas) pts.push([a * fx, y * fy], [(b + 1) * fx, y * fy], [a * fx, (y + 1) * fy], [(b + 1) * fx, (y + 1) * fy]);
+    const c = rectangulo(pts); if (!c || Math.min(c.w, c.h) < 3) continue;
+    const d = c.w * c.h * 1.6 / (2 * (c.w + c.h)); c.w += 2 * d; c.h += 2 * d; cajas.push(c);
+  }
+  return cajas;
+}
+
+function recorta(img, c, vuelta) {
+  const H = 48, W = Math.max(48, Math.min(1600, Math.round(c.w / c.h * H))), [cv, x] = lienzo(W, H);
+  x.imageSmoothingQuality = 'high'; x.translate(W / 2, H / 2); x.scale(W / c.w, H / c.h); x.rotate(-c.a + (vuelta ? Math.PI : 0)); x.translate(-c.cx, -c.cy);
+  x.drawImage(img, 0, 0); return x.getImageData(0, 0, W, H);
+}
+
+// ¿Hay una raya de boli que cruza el texto? Busca el trazo continuo casi horizontal más largo (en alturas de renglón)
+function tachon(d) {
+  const p = d.data, W = d.width, H = d.height, N = (W / 3) | 0, t = new Uint8Array(W * H); let n = 0;
+  for (let i = 0, j = 0; j < t.length; j++, i += 4) { const a = p[i], b = p[i + 1], c = p[i + 2], M = Math.max(a, b, c), m = Math.min(a, b, c); if (M > 25 && (M - m) / M > .25 && !(a > .82 * M && b > .75 * M)) { t[j] = 1; n++; } }
+  let A = new Float32Array(H), best = 0; const ini = new Int32Array(H).fill(-1); let I = ini;
+  for (let x = 0; x < N; x++) {
+    const B = new Float32Array(H), J = new Int32Array(H).fill(-1);
+    for (let y = 5; y < H - 5; y++) {
+      let k = 0; for (let q = 0; q < 3; q++) if (t[y * W + x * 3 + q]) k++;
+      let v = 0, o = x; for (let e = -1; e < 2; e++) if (A[y + e] > v) { v = A[y + e]; o = I[y + e]; }
+      if (k >= 2) { B[y] = v + 1; J[y] = v ? o : x; if (B[y] > best) { best = B[y]; } } else if (v > 3) { B[y] = v - 2; J[y] = o; }
+    }
+    A = B; I = J;
+  }
+  return { ra: best * 3 / H, rw: best / N, ti: n / t.length };
+}
+
+async function lee(img, c, vuelta) {
+  const d = recorta(img, c, vuelta), r = await rec.run({ [rec.inputNames[0]]: tensor(d.data, d.width, d.height) });
+  const o = r[rec.outputNames[0]], [, T, C] = o.dims, D = o.data; let t = '', s = 0, n = 0, m = 1, ant = 0;
+  for (let i = 0; i < T; i++) {
+    let b = 0, v = -1; for (let k = 0; k < C; k++) if (D[i * C + k] > v) { v = D[i * C + k]; b = k; }
+    if (b && b !== ant) { t += chars[b]; s += v; n++; if (v < m) m = v; } ant = b;
+  }
+  // ¿tiene rotulador? cuenta los puntos de color vivo y claro
+  let col = 0; const p = d.data, tot = d.width * d.height, cla = [];
+  for (let i = 0; i < p.length; i += 148) cla.push(Math.max(p[i], p[i + 1], p[i + 2])); const lim = Math.max(45, cla.sort((a, b) => a - b)[Math.floor(cla.length * .85)] * .6);
+  for (let i = 0; i < p.length; i += 4) { const M = Math.max(p[i], p[i + 1], p[i + 2]), mi = Math.min(p[i], p[i + 1], p[i + 2]); if (M > lim && (M - mi) / M > .33) col++; }
+  return { t: t.trim(), s: n ? s / n : 0, m, col: col / tot, ...tachon(d) };
+}
+
+async function hoja(img, aviso, lado) {
+  let cajas = await detecta(img, 960);
+  const anchas = cajas.filter(c => Math.max(c.w, c.h) > 3 * Math.min(c.w, c.h));
+  let g = anchas.filter(c => c.h > c.w).length > anchas.length / 2 ? 1 : 0;
+  if (g) { img = gira(img, 1); cajas = await detecta(img, 960); }
+  aviso(.12);
+  const pr = cajas.filter(c => c.w > 4 * c.h).sort((a, b) => b.w - a.w).slice(0, 12); let der = 0, rev = 0;
+  for (const c of pr) { der += (await lee(img, c, false)).s; rev += (await lee(img, c, true)).s; }
+  if (rev > der) { img = gira(img, 2); g += 2; }
+  aviso(.2);
+  cajas = await detecta(img, lado || 2560); aviso(.45);
+  const l = [], imp = []; cajas.sort((a, b) => a.cy - b.cy);
+  for (let i = 0; i < cajas.length; i++) {
+    const c = cajas[i]; if (c.w < c.h * .5) continue;
+    // a la derecha del impuesto solo hay precios: no hace falta leerlos
+    if (imp.length > 1 && c.cx - c.w / 2 > imp[imp.length - 1] + img.width * .05 && c.w < img.width * .12) continue;
+    const r = await lee(img, c, false); if (r.t && r.s > .5) { if (/^\d{1,2}[,.]\d{2}\s?%$/.test(r.t)) imp.push(c.cx + c.w / 2); l.push({ ...r, x: c.cx, y: c.cy, w: c.w, h: c.h, a: c.a }); }
+    if (i % 8 === 0) aviso(.45 + .55 * i / cajas.length);
+  }
+  return { lineas: l, ancho: img.width, alto: img.height, giro: g };
+}
+
+// Segunda lectura de un trozo ampliado, para una fecha que no se vio a la primera
+async function zona(img) { const l = []; for (const c of await detecta(img, Math.min(1920, Math.max(img.width, img.height) * 1.5))) { const r = await lee(img, c, false); if (r.t && r.s > .5) l.push({ ...r, x: c.cx, y: c.cy }); } return l; }
+
+let cola = Promise.resolve();
+self.onmessage = e => {
+  const { id, img, lado, trozo } = e.data;
+  cola = cola.then(async () => {
+    try { await lista; postMessage({ id, ok: trozo ? await zona(img) : await hoja(img, p => postMessage({ id, p }), lado) }); }
+    catch (x) { postMessage({ id, error: String(x && x.message || x) }); }
+    if (img.close) img.close();
+  });
+};

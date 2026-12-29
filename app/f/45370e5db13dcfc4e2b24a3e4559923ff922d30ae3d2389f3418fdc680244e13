@@ -121,7 +121,7 @@ function ficha(op) {
   const F = el('input'); F.type = 'date'; F.value = f; F.min = '2020-01-01'; F.max = '2060-12-31';
   const err = el('p', 'err'); err.hidden = true; const g = el('button', 'fuerte', 'Guardar'); g.type = 'submit';
   const lee = () => { const a = N.value.trim().replace(/\s+/g, ' '), b = F.value; err.textContent = !a ? 'Falta el nombre del producto.' : !b ? 'Falta la fecha de caducidad.' : ''; err.hidden = !err.textContent; return err.hidden ? { n: a, f: b } : null; };
-  const h = [el('h2', '', tit)]; if (foto) { const i = el('img'); i.src = foto; i.alt = 'Trozo del albarán'; h.push(i); } if (nota) h.push(el('p', '', nota));
+  const h = [el('h2', '', tit)]; if (foto) { const i = el('img'); i.src = foto; i.alt = 'Trozo del albarán'; h.push(i); if (op.hojaDe) { i.onclick = () => verHoja(op.hojaDe); h.push(bot('🔍 Ver en el albarán', 'lupa', () => verHoja(op.hojaDe))); } } if (nota) h.push(el('p', '', nota));
   // sugerencias con lo que ya ha habido y sitio en la tienda
   const S = el('div', 'sug'), L = el('div', 'lugar'), nombres = [...new Map(Datos.nombres.map(x => [Datos.clave(x), x])).values()];
   const lugar = () => { const v = N.value.trim(), s = v && Datos.sitio(v); L.hidden = !v; L.replaceChildren(el('span', '', s ? `📍 ${donde(s.ss)}` : '📍 Sin sitio en el mapa'), bot(s ? 'Cambiar' : 'Ponerlo', '', () => { const x = { ...op, n: N.value.trim().replace(/\s+/g, ' '), f: F.value }; elige(x.n, z => { Datos.ponSitio([x.n], z); ficha(x); }, () => ficha(x)); })); };
@@ -147,7 +147,7 @@ function lector() {
   W.onerror = e => { for (const k in esp) { esp[k].no(Error(e.message || 'lector')); delete esp[k]; } W = null; };
   return W;
 }
-const leeHoja = (img, av) => new Promise((si, no) => { const id = ++nW; esp[id] = { si, no, av }; lector().postMessage({ id, img, lado: IOS ? 1920 : 2560 }, [img]); });
+const leeHoja = (img, av, trozo) => new Promise((si, no) => { const id = ++nW; esp[id] = { si, no, av }; lector().postMessage({ id, img, trozo, lado: IOS ? 1920 : 2560 }, [img]); });
 
 /* ---------- revisión del pedido ---------- */
 // hojas: { nom, est:'cola'|'lee'|'ok'|'mal', p, r } ; dec: lo que ha decidido la persona en cada producto
@@ -170,6 +170,17 @@ async function entra(fs) {
   }
   ver(true); sigue();
 }
+// Comida a la que no se le ha visto la fecha: se mira otra vez justo debajo de su nombre, ampliado
+async function repasa(r, blob, giro) {
+  if (r.control) return; const v = r.prods.filter((p, i) => !p.f && p.l && i !== r.abierta && (p.falta || Alb.comida(p, Datos.conFecha))).slice(0, 12); if (!v.length) return;
+  const m = await createImageBitmap(blob), g = giro % 4, w = g % 2 ? m.height : m.width, h = g % 2 ? m.width : m.height;
+  for (const p of v) {
+    const c = p.l, k = 2, W = w * .62, H = c.h * 3.1, cv = new OffscreenCanvas(Math.round(W * k), Math.round(H * k)), x = cv.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height);
+    x.scale(k, k); x.translate(c.w / 2 + c.h, -c.h * .55); x.rotate(-c.a); x.translate(-c.x, -c.y); x.translate(w / 2, h / 2); x.rotate(g * Math.PI / 2); x.drawImage(m, -m.width / 2, -m.height / 2);
+    try { const l = await leeHoja(cv.transferToImageBitmap(), () => { }, true), f = l.map(t => ({ t, d: Alb.fecha(t.t) })).filter(z => z.d).sort((a, b) => a.t.y - b.t.y)[0]; if (f) { p.f = f.d.f; p.dudF = true; p.falta = false; } } catch (e) { }
+  }
+  m.close();
+}
 async function sigue() {
   if (leyendo) return; leyendo = true; let h;
   while ((h = hojas.find(x => x.est === 'cola'))) {
@@ -178,7 +189,7 @@ async function sigue() {
       const b = await h.saca(), c = new OffscreenCanvas(b.width, b.height); c.getContext('2d').drawImage(b, 0, 0);
       const blob = await c.convertToBlob({ type: 'image/jpeg', quality: .8 });
       const o = await leeHoja(b, p => { h.p = p; const i = document.querySelector(`[data-h="${h.id}"] i`); if (i) i.style.width = p * 100 + '%'; });
-      h.r = Alb.hoja(o, hoy(), Datos.nombres); h.r.giro = o.giro; h.est = 'ok';
+      h.r = Alb.hoja(o, hoy(), Datos.nombres); await repasa(h.r, blob, o.giro); h.r.giro = o.giro; h.est = 'ok';
       if (h.r.pag) h.nom = `Hoja ${h.r.pag}` + (h.r.ref ? ` · albarán ${h.r.ref}` : '');
       if (h.r.control) h.nom = 'Control de caducidades' + (h.r.control.mes ? ' · ' + new Date(h.r.control.an, h.r.control.mes - 1, 1).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }) : '');
       if (!h.r.prods.length && !h.r.sueltas.length) { h.est = 'mal'; h.err = 'No he encontrado productos. Prueba con más luz y la hoja entera.'; }
@@ -210,7 +221,7 @@ async function recorte(p) {
   const b = fotos.get(p.h.id); if (!b || !p.caja) return null;
   const m = await createImageBitmap(b), g = p.h.r.giro % 4, [w, h] = g % 2 ? [m.height, m.width] : [m.width, m.height], c = p.caja, A = Math.min(w, Math.max(c.w * 2.4, w * .62)), al = c.h * (p.manu ? 2.1 : 4.6);
   // trozos que se enseñan: a mano, el nombre y la fecha juntos y en grande; si no, el renglón entero
-  const T = p.manu && p.caja2 ? [c, p.caja2].map(q => ({ q, an: q.w + q.h * .8, ix: q.w / 2 + q.h * .4 })) : [{ q: c, an: A, ix: Math.min(c.w / 2 + w * .1, A * .4) }];
+  const T = p.manu && p.caja2 ? [c, p.caja2].map(q => ({ q, an: q.w + q.h * .8, ix: q.w / 2 + q.h * .4 })) : [{ q: c, an: A, ix: p.sinNombre ? A * .55 : Math.min(c.w / 2 + w * .1, A * .4) }];
   const AL = p.manu ? Math.max(...T.map(t => t.q.h)) * 1.35 : al, H = T.length > 1 ? 12 : 0, tot = T.reduce((n, t) => n + t.an, 0) + H, k = Math.min(1.8, 1000 / tot), v = el('canvas'); v.width = tot * k; v.height = AL * k;
   const x = v.getContext('2d'); x.fillStyle = '#12513f'; x.fillRect(0, 0, v.width, v.height); let ox = 0;
   for (const { q, an, ix } of T) {
@@ -219,7 +230,18 @@ async function recorte(p) {
   m.close();
   return v.toDataURL('image/jpeg', .8);
 }
-const arregla = async p => ficha({ tit: p.f ? 'Corregir producto' : 'Poner fecha', n: p.n, f: p.f || '', foto: p.mano ? null : await recorte(p), nota: p.q[0], alGuardar: r => { if (p.mano) { Object.assign(dec.mano.find(m => m.k === p.k), r); guardaBorrador(); pintaRev(); } else decide(p, { ...r, llego: true }); } });
+// La hoja entera, derecha, con un círculo en el sitio del que se habla. Tocar la foto la acerca o la aleja.
+async function verHoja(p) {
+  const b = fotos.get(p.h.id), V = $('#visor'); if (!b) return tosta('La foto ya no está. Vuelve a añadir esa hoja para verla.');
+  const m = await createImageBitmap(b), g = p.h.r.giro % 4, [w, h] = g % 2 ? [m.height, m.width] : [m.width, m.height], k = Math.min(1, 1800 / w), c = el('canvas'), q = p.caja; c.width = w * k; c.height = h * k;
+  const x = c.getContext('2d'); x.save(); x.scale(k, k); x.translate(w / 2, h / 2); x.rotate(g * Math.PI / 2); x.drawImage(m, -m.width / 2, -m.height / 2); x.restore(); m.close();
+  const marca = (z, col) => { x.save(); x.scale(k, k); x.translate(z.x, z.y); x.rotate(z.a); x.strokeStyle = col; x.lineWidth = Math.max(4, z.h * .22); x.shadowColor = '#fff'; x.shadowBlur = 8; x.beginPath(); x.roundRect(-z.w / 2 - z.h * .5, -z.h * .85, z.w + z.h, z.h * 1.7, z.h * .6); x.stroke(); x.restore(); };
+  if (q) marca(q, '#d8232a'); if (p.caja2) marca(p.caja2, '#d8232a');
+  const caja = el('div', 'rollo', c), pon = z => { c.style.width = z * 100 + '%'; const e = c.clientWidth / w; if (q) { caja.scrollLeft = q.x * e - caja.clientWidth / 2; caja.scrollTop = q.y * e - caja.clientHeight / 2; } }; let z = 2.4;
+  c.onclick = () => pon(z = z > 1 ? 1 : 2.4);
+  V.replaceChildren(el('div', 'cab', el('b', '', p.h.nom), bot('Cerrar', '', () => { V.hidden = true; V.replaceChildren(); })), caja, el('p', '', 'Mueve la foto con el dedo. Tócala para verla entera o de cerca.')); V.hidden = false; pon(z);
+}
+const arregla = async p => ficha({ tit: p.f ? 'Corregir producto' : 'Poner fecha', n: p.n, f: p.f || '', foto: p.mano ? null : await recorte(p), hojaDe: p.mano || !fotos.has(p.h.id) ? null : p, nota: p.q[0], alGuardar: r => { if (p.mano) { Object.assign(dec.mano.find(m => m.k === p.k), r); guardaBorrador(); pintaRev(); } else decide(p, { ...r, llego: true }); } });
 const listos = P => P.filter(p => !p.fuera && !p.ret && !p.ya && !p.q.length && p.llego !== false && p.n && p.f);
 const pend = P => P.filter(p => p.com && !p.fuera && !p.ret && !p.f && p.llego !== false && !p.q.length);
 const dudas = P => P.filter(p => !p.fuera && !p.ret && !p.ya && (p.q.length || p.llego === false && (!p.sin || p.com)));
@@ -233,6 +255,8 @@ function pintaRev() {
   }));
   const { P, repetidas, cuentas } = pedido(), R = $('#rev'), D = dudas(P), Li = listos(P).sort((a, b) => a.f < b.f ? -1 : a.f > b.f ? 1 : 0), Q = pend(P), S = P.filter(p => p.sin && !p.com && !p.fuera), Y = P.filter(p => p.ya && !p.fuera), ocu = hojas.some(h => h.est === 'cola' || h.est === 'lee');
   R.replaceChildren(); if (repetidas) R.append(el('p', 'nota', 'Había una hoja repetida y solo la cuento una vez.'));
+  // mientras queden hojas por leer no se pregunta nada: muchas dudas se arreglan solas al leer la siguiente
+  if (ocu) { const n = hojas.filter(h => h.est === 'cola' || h.est === 'lee').length; R.append(el('p', 'ojo', `${n > 1 ? `Quedan ${n} hojas` : 'Queda 1 hoja'} por leer. Al terminar te pregunto lo que no esté claro.`)); D.length = 0; Q.length = 0; }
   const mal = sinVer(cuentas);
   if (mal.length && !ocu) {
     const s = el('section', 'grupo nar', el('h2', '', el('span', '', `Puede faltar algo (${mal.length})`)));
@@ -243,9 +267,10 @@ function pintaRev() {
     if (!DD.length) continue;
     const s = el('section', 'grupo nar', el('h2', '', el('span', '', `${tit} (${DD.length})`)));
     for (const p of DD) {
-      const e = el('div', 'duda'), im = el('img'); im.hidden = true; im.alt = 'Trozo del albarán'; if (p.q.length) recorte(p).then(u => { if (u) { im.src = u; im.hidden = false; } });
+      const e = el('div', 'duda'), im = el('img'), hayF = fotos.has(p.h && p.h.id); im.hidden = true; im.alt = 'Trozo del albarán'; im.onclick = () => verHoja(p); if (p.q.length) recorte(p).then(u => { if (u) { im.src = u; im.hidden = false; } });
       e.append(im, el('b', '', p.n || 'Sin nombre'), ' ', el('span', '', p.f ? bonita(p.f) : 'sin fecha'), el('p', '', p.q.length ? p.q.join(' ') : 'No está marcado en la hoja. ¿Ha llegado?'));
-      if (p.q.length) { const b = el('div', 'bts'); if (p.n && p.f) b.append(bot('Está bien', 'si', () => decide(p, { ok: true, llego: true }))); b.append(bot(p.f ? 'Corregir' : 'Poner fecha', '', () => arregla(p)), bot(p.manu ? 'Quitar' : 'No ha venido', 'no', () => saca(p))); if (p.n && !p.f) b.append(bot('Dejar sin fecha', '', () => decide(p, { sinF: true, llego: true }))); e.append(b); }
+      if (hayF) e.append(bot('🔍 Ver en el albarán', 'lupa', () => verHoja(p)));
+      if (p.q.length) { const b = el('div', 'bts'); if (p.n && p.f) b.append(bot('Está bien', 'si', () => decide(p, { ok: true, llego: true }))); b.append(bot(p.sinNombre ? 'Escribir nombre' : p.f ? 'Corregir' : 'Poner fecha', '', () => arregla(p)), bot(p.manu ? 'Quitar' : 'No ha venido', 'no', () => saca(p))); if (p.n && !p.f) b.append(bot('Dejar sin fecha', '', () => decide(p, { sinF: true, llego: true }))); e.append(b); }
       else e.append(el('div', 'bts', bot('Sí', 'si', () => decide(p, { llego: true })), bot('No', 'no', () => saca(p))));
       s.append(e);
     }
@@ -325,7 +350,7 @@ $('#rFoto').onclick = () => { const ir = i => () => { cierra(); $(i).click(); };
 $('#bMano').onclick = aMano; $('#busca').oninput = pinta; $('#ajustes').onclick = ajustes; $('#papelera').onclick = papelera; $('#borrador').onclick = () => ver(true); $('#rVolver').onclick = () => ver(false); $('#rGuarda').onclick = guardaPedido;
 $('#verMapa').onclick = () => abreMapa(true); $('#mVolver').onclick = () => abreMapa(false); $('#copia').onclick = copiaVentana; $('#inCopia').onchange = e => { traeCopia(e.target.files[0]); e.target.value = ''; };
 $('#plano').onclick = e => { const z = e.target.closest('[data-s]'); if (z) verSitio(z.dataset.s); };
-window.atras = () => { if (!$('#velo').hidden) { cierra(); return true; } if (enMapa()) { abreMapa(false); return true; } if (!$('#revision').hidden) { ver(false); return true; } return false; };
+window.atras = () => { if (!$('#visor').hidden) { $('#visor').hidden = true; $('#visor').replaceChildren(); return true; } if (!$('#velo').hidden) { cierra(); return true; } if (enMapa()) { abreMapa(false); return true; } if (!$('#revision').hidden) { ver(false); return true; } return false; };
 { const b = Datos.lee('borrador', null); if (b && b.hojas) { hojas = b.hojas; dec = b.dec || {}; nH = b.nH || 99; } }
 let dia = hoy(); const vuelve = () => { if (document.hidden) return; if (dia !== hoy()) { dia = hoy(); if ($('#velo').hidden) pinta(); } Datos.sincroniza(); };
 document.addEventListener('visibilitychange', vuelve); addEventListener('online', vuelve); setInterval(vuelve, 15000);
