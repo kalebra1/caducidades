@@ -33,5 +33,5 @@
 <div id="nueva" hidden></div>
 <div id="tosta" role="status" hidden></div>
 <script>try{new RegExp('(?<!a)b');if(!window.OffscreenCanvas)throw 1}catch(e){document.body.innerHTML='<p style="padding:40px 24px;font:20px sans-serif">Este móvil o tablet tiene un sistema antiguo y la app no puede funcionar. En iPhone y iPad hace falta iOS 16.4 o posterior: Ajustes, General, Actualización de software.</p>'}</script>
-<script src="albaran.js"></script><script src="pdf.js"></script><script src="plano.js"></script><script src="gente.js"></script><script src="datos.js"></script><script src="fotos.js"></script><script src="app.js"></script>
+<script src="albaran.js"></script><script src="pdf.js"></script><script src="plano.js"></script><script src="gente.js"></script><script src="datos.js"></script><script src="fotos.js"></script><script src="estante.js"></script><script src="app.js"></script>
 </body></html>

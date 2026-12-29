@@ -14,7 +14,7 @@ const Datos = (() => {
   function cambia(id, c) { items[id] = { ...items[id], ...c, ...yo() }; sucio[id] = nuevoId(6); guarda(); sincroniza(); }
   // un producto puede estar en varios muebles: siempre una lista
   const lst = s => [...new Set([].concat(s || []).filter(x => typeof x === 'string' && Plano.sitios.includes(x)))].sort((a, b) => Plano.VUELTA.indexOf(a) - Plano.VUELTA.indexOf(b)), vale = s => lst(s).length > 0;
-  function sitio(n) { const k = clave(n); if (vale(sit[k])) return { ss: lst(sit[k]), fijo: true }; const a = Plano.adivina(n, fam[k]); return a ? { ss: lst(a), fijo: false } : null; }
+  function sitio(n) { const k = clave(n); if (vale(sit[k])) return { ss: lst(sit[k]), fijo: true }; const a = Estante.donde(n) || Plano.adivina(n, fam[k]); return a ? { ss: lst(a), fijo: false } : null; }
   function ponSitio(ns, s) { const K = new Set(ns.map(clave)); for (const k of K) sit[k] = lst(s); pon('sitios', sit); for (const id in items) if (!items[id].b && K.has(clave(items[id].n))) sucio[id] = nuevoId(6); guarda(); sincroniza(); }
   function ponFam(n, f) { if (f) { fam[clave(n)] = f.slice(0, 40); pon('familias', fam); } }
   const copia = () => JSON.stringify({ app: 'caducidades', v: 1, hecha: new Date().toISOString(), items: vivos().map(({ id, n, f }) => ({ id, n, f })), sitios: sit, familias: fam });

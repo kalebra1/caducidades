@@ -1,0 +1,127 @@
+// Plano ilustrado de la tienda. Cada mueble se dibuja según lo que es.
+// Las bandas centrales tienen 4 caras: A mira a las cajas y se sigue hacia la derecha (B salida, C fondo, D cámara).
+const Plano = (() => {
+  const M = [
+    { n: 23, k: 'balda', g: 'mix', nc: 1, r: [196, 34, 250, 82] }, { n: 22, k: 'balda', g: 'caja', r: [452, 34, 88, 82] }, { n: 21, k: 'balda', g: 'mix', r: [546, 34, 88, 82] },
+    ...['hielo', 'pizza', 'yogur', 'botella', 'botella', 'brik', 'lata', 'lata', 'botellin'].map((g, i) => ({ n: 20 - i, k: 'puerta', cg: i < 2, g, r: [52, 196 + i * 76, 158, 72] })),
+    { n: 9, k: 'arcon', g: 'polo', r: [578, 322, 116, 108] }, { n: 8, k: 'mural', g: 'vaso', r: [578, 440, 116, 98] },
+    { n: 7, k: 'balda', g: 'chicle', nc: 1, r: [578, 548, 116, 98] },
+    { n: 6, k: 'balda', g: 'bolsa', r: [578, 656, 116, 110] }, { n: 5, k: 'balda', g: 'caja', r: [578, 776, 116, 84] }, { n: 4, k: 'balda', g: 'mix', r: [578, 870, 116, 84] },
+    ...[3, 2, 1].map((n, i) => ({ n, k: 'isla', g: ['bolsa', 'mix', 'caja'][i], r: [272, [222, 392, 650][i], 246, 126] })),
+    { n: 11, k: 'mural', g: 'sandwich', r: [250, 822, 150, 118] }, { n: 10, k: 'balda', g: 'chicle', r: [410, 872, 126, 68] }];
+  const COL = ['#7d9cc4', '#a9bfd6', '#8a86bd', '#6fa9b5', '#b3a5cf', '#5f86a8', '#9aa7b8', '#c3cddb']; // sin rojo, naranja ni amarillo: esos son para avisar
+  const e2 = n => Math.round(n * 10) / 10;
+  const R = (x, y, w, h, f, o = '') => `<rect x="${e2(x)}" y="${e2(y)}" width="${e2(w)}" height="${e2(h)}" fill="${f}" ${o}/>`;
+  // Fila de productos genéricos apoyados en y (sin marcas)
+  function fila(g, x, y, w, h, s) {
+    let o = '', i = 0, p = x + 1; const az = k => { const v = Math.sin((s * 37 + k * 91) * 12.9898) * 43758.5453; return v - Math.floor(v); };
+    const an0 = { lata: .5, botella: .42, botellin: .36, brik: .56, yogur: .74, pizza: 1, hielo: 1, polo: .62, vaso: .55, sandwich: 1.15, bolsa: .8, caja: .8, chicle: .62, mix: .66 }[g] * h, an = (w - 2) / Math.max(1, Math.round((w - 2) / an0)); // se reparten para llenar la balda
+    while (p + an <= x + w) {
+      const c = COL[Math.floor(az(Math.floor(i / 2)) * COL.length)], t = g === 'mix' ? ['caja', 'bolsa', 'brik', 'lata'][Math.floor(az(i + 40) * 4)] : g, a = an - 2, H = h * (t === 'caja' || t === 'mix' ? .72 + az(i + 9) * .28 : 1), q = p + a / 2, T = y - H;
+      if (t === 'botella' || t === 'botellin') { const f = t === 'botella' ? '#8cc4e6' : '#4f7f86'; o += `<path d="M${e2(q - a * .17)} ${e2(T)}h${e2(a * .34)}v${e2(H * .2)}q${e2(a * .33)} ${e2(H * .08)} ${e2(a * .33)} ${e2(H * .24)}V${e2(y)}h${e2(-a)}V${e2(T + H * .44)}q0 ${e2(-H * .16)} ${e2(a * .33)} ${e2(-H * .24)}z" fill="${f}"/>` + R(p, T + H * .54, a, H * .22, t === 'botella' ? '#fff' : '#dbe6ee'); }
+      else if (t === 'lata') o += R(p, T + H * .12, a, H * .88, c, 'rx="2.5"') + R(p + 1, T + H * .08, a - 2, H * .1, '#dfe5e6', 'rx="1.5"');
+      else if (t === 'brik') o += `<path d="M${e2(p)} ${e2(y)}v${e2(-H * .76)}l${e2(a / 2)} ${e2(-H * .22)}l${e2(a / 2)} ${e2(H * .22)}v${e2(H * .76)}z" fill="${c}"/>` + R(p, y - H * .5, a, H * .2, '#fff', 'opacity=".75"');
+      else if (t === 'yogur' || t === 'vaso') o += `<path d="M${e2(p)} ${e2(T + H * .2)}h${e2(a)}l${e2(-a * .14)} ${e2(H * .8)}h${e2(-a * .72)}z" fill="${t === 'vaso' ? '#7d8794' : '#fff'}"/>` + R(p - .5, T + H * .1, a + 1, H * .14, t === 'vaso' ? '#fff' : c, 'rx="1.5"') + (t === 'yogur' ? R(p + a * .12, T + H * .45, a * .76, H * .25, c, 'opacity=".7"') : '');
+      else if (t === 'pizza') o += R(p, y - H * .8, a, H * .8, '#e6ebf2', 'rx="2"') + `<circle cx="${e2(q)}" cy="${e2(y - H * .4)}" r="${e2(H * .28)}" fill="#b9c3d3"/><circle cx="${e2(q - 3)}" cy="${e2(y - H * .45)}" r="2.200" fill="#7f88b8"/><circle cx="${e2(q + 4)}" cy="${e2(y - H * .33)}" r="2.200" fill="#7f88b8"/>`;
+      else if (t === 'hielo') o += R(p, T + H * .16, a, H * .84, '#e8f5fd', 'rx="5"') + R(p + a * .2, y - H * .6, a * .28, H * .28, '#a9d5ee', 'rx="2"') + R(p + a * .5, y - H * .42, a * .28, H * .28, '#bfe1f3', 'rx="2"');
+      else if (t === 'polo') o += R(q - 1.5, y - H * .3, 3, H * .3, '#cfd8e2') + R(p + a * .12, T, a * .76, H * .74, c, `rx="${e2(a * .38)}"`);
+      else if (t === 'sandwich') o += `<path d="M${e2(p)} ${e2(y)}h${e2(a)}L${e2(p + a)} ${e2(T + H * .1)}z" fill="#eef2f7"/><path d="M${e2(p + a * .2)} ${e2(y - H * .18)}L${e2(p + a)} ${e2(T + H * .28)}v${e2(H * .16)}L${e2(p + a * .34)} ${e2(y - H * .1)}z" fill="${c}"/>`;
+      else if (t === 'bolsa') o += `<path d="M${e2(p + 1)} ${e2(T)}h${e2(a - 2)}l1 ${e2(H * .14)}q-3 ${e2(H * .4)} 0 ${e2(H * .86)}h${e2(-a)}q3 ${e2(-H * .46)} 0 ${e2(-H * .86)}z" fill="${c}"/><circle cx="${e2(q)}" cy="${e2(y - H * .42)}" r="${e2(a * .24)}" fill="#fff" opacity=".7"/>`;
+      else o += R(p, T, a, H, c, 'rx="1.5"') + R(p, T + H * .55, a, H * .16, '#fff', 'opacity=".6"');
+      p += an; i++;
+    }
+    return o;
+  }
+  const chapa = (x, y, n) => { const w = n > 9 ? 44 : 36; return R(x - w / 2, y - 18, w, 36, '#12382d', 'rx="18" stroke="#fff" stroke-width="3"') + `<text x="${x}" y="${y + 10}" class="n">${n}</text>`; };
+  const ES = ['#d8232a', '#f07a13', '#f5c518', '#1d8a4b'];
+  const pin = (x, y, k, g) => `<circle cx="${x}" cy="${y}" r="18" fill="${ES[g]}" stroke="#fff" stroke-width="3.500"/><text x="${x}" y="${y + 9}" class="k${g === 1 || g === 2 ? '' : ' cl'}">${k}</text>`;
+  // contorno de color con halo: el mueble se sigue viendo
+  const halo = (x, y, w, h, q, px, py) => { const c = ES[q.g], z = (m, t, o) => `<rect x="${x - m}" y="${y - m}" width="${w + 2 * m}" height="${h + 2 * m}" rx="${9 + m}" fill="none" stroke="${c}" stroke-width="${t}" opacity="${o}"/>`; return `<g class="${q.g ? '' : 'late'}">${z(9, 8, .22)}${z(5, 8, .45)}</g><rect x="${x + 3}" y="${y + 3}" width="${w - 6}" height="${h - 6}" rx="6" fill="none" stroke="#fff" stroke-width="2.500"/>${z(0, 7, 1)}` + pin(px, py, q.k, q.g); };
+  const marca = (m, E) => { const [x, y, w, h] = m.r, a = 32; if (m.k !== 'isla') return E[m.n] ? halo(x, y, w, h, E[m.n], x + w - 6, y + 8) + (m.k === 'puerta' ? '' : chapa(...{ mural: [x + 30, y + 16], arcon: [x + 28, y + 14], balda: [x + 28, y + 12] }[m.k], m.n)) : '';
+    return [['A', x + a, y + h - a, w - 2 * a, a, x + w - a - 4, y + h + 2], ['B', x + w - a, y, a, h, x + w + 3, y + 8], ['C', x + a, y, w - 2 * a, a, x + w - a - 4, y - 2], ['D', x, y, a, h, x - 3, y + 8]].map(([l, X, Y, W, H, px, py]) => E[m.n + l] ? halo(X, Y, W, H, E[m.n + l], px, py) : '').join(''); };
+  const sombra = (x, y, w, h) => R(x + 4, y + 7, w, h, '#22303c', 'rx="10" opacity=".16"');
+  const baldas = (m, x, y, w, h, f, tab) => { const N = Math.max(1, Math.round(h / 36)), a = h / N; let o = ''; for (let i = 0; i < N; i++) o += fila(m.g, x + 3, y + a * (i + 1) - 4, w - 6, a - 11, m.n * 3 + i) + R(x, y + a * (i + 1) - 4, w, 4, tab); return R(x, y, w, h, f) + o; };
+
+  function mueble(m) {
+    const [x, y, w, h] = m.r; let o = sombra(x, y, w, h);
+    if (m.k === 'puerta') { // puertas de cristal empotradas en la cámara
+      o += R(x, y, w, h, '#2f4450', 'rx="7"') + R(x + 5, y + 5, w - 22, h - 10, m.cg ? 'url(#cong)' : 'url(#frio)', 'rx="4"');
+      o += R(x + 5, y + 5, w - 22, 4, '#fff', 'opacity=".9" rx="2"') + fila(m.g, x + 57, y + h - 9, w - 78, h - 25, m.n) + R(x + 5, y + h - 9, w - 22, 4, '#7d98a6') + `<path d="M${x + 70} ${y + 5}h22l-26 ${h - 10}h-22z" fill="#fff" opacity=".22"/>`;
+      o += R(x + w - 12, y + 16, 6, h - 32, '#dfe8ec', 'rx="3"') + chapa(x + 32, y + h / 2, m.n);
+    } else if (m.k === 'mural') { // expositor frío abierto por delante
+      o += R(x, y, w, h, '#e9f1f4', 'rx="9" stroke="#8fa9b5" stroke-width="2.500"') + R(x + 7, y + 20, w - 14, h - 32, 'url(#frio)', 'rx="3"');
+      o += baldas(m, x + 7, y + 22, w - 14, h - 34, 'none', '#8fb4c6').replace('<rect', '<rect visibility="hidden"');
+      o += `<path d="M${x + 1} ${y + 9}q0-8 8-8h${w - 18}q8 0 8 8v13h${-(w - 2)}z" fill="#3f86ab"/>` + R(x + 10, y + 20, w - 20, 3.5, '#fff', 'rx="2"') + R(x + 4, y + h - 13, w - 8, 9, '#b8ccd5', 'rx="3"') + [...Array(Math.floor((w - 24) / 9))].map((_, i) => R(x + 12 + i * 9, y + h - 11, 4, 5, '#7f9baa', 'rx="1"')).join('');
+      o += chapa(x + 30, y + 16, m.n);
+    } else if (m.k === 'arcon') { // arcón de helados con tapas correderas
+      o += R(x, y, w, h, '#fbfdfe', 'rx="14" stroke="#9db2c4" stroke-width="2.500"') + R(x + 9, y + 9, w - 18, h - 18, 'url(#cong)', 'rx="8"');
+      { const t = (w - 24) / 2; for (const i of [0, 1]) o += R(x + 11 + i * (t + 2), y + 11, t, h - 22, '#fff', 'rx="6" opacity=".28" stroke="#6f8fb0" stroke-width="2"') + fila('polo', x + 14 + i * (t + 2), y + 50, t - 6, 30, 8 + i) + fila('polo', x + 14 + i * (t + 2), y + 88, t - 6, 30, 18 + i); o += R(x + w / 2 - 14, y + h / 2 - 12, 5, 24, '#51708f', 'rx="2.5"') + R(x + w / 2 + 9, y + h / 2 - 12, 5, 24, '#51708f', 'rx="2.5"') + `<path d="M${x + 24} ${y + 11}h13l-18 ${h - 22}h-8v-20z" fill="#fff" opacity=".4"/>`; }
+      o += chapa(x + 28, y + 14, m.n);
+    } else if (m.k === 'balda') {
+      o += R(x, y, w, h, '#76879a', 'rx="7"') + (baldas(m, x + 5, y + 5, w - 10, h - 10, '#f6f9fc', '#a3b1c0') + chapa(x + 28, y + 12, m.n));
+    } else { // banda central: productos por los cuatro lados
+      const a = 32, C = { A: [x + a, y + h - a, w - 2 * a, a, 0], B: [x + w - a, y, a, h, -90], C: [x + a, y, w - 2 * a, a, 180], D: [x, y, a, h, 90] };
+      o += R(x - 3, y - 3, w + 6, h + 6, '#76879a', 'rx="10"');
+      for (const l in C) {
+        const [cx, cy, cw, ch, gi] = C[l], L = gi % 180 ? ch : cw, X = cx + cw / 2, Y = cy + ch / 2; o += R(cx, cy, cw, ch, '#f6f9fc', 'rx="4"');
+        o += `<g transform="translate(${X} ${Y}) rotate(${gi})">${fila(m.g, -L / 2 + 5, 12, L - 10, 23, m.n * 7 + gi)}${R(-L / 2 + 2, 12, L - 4, 3.5, '#a3b1c0')}</g>`;
+      }
+      o += R(x + a, y + a, w - 2 * a, h - 2 * a, 'url(#tapa)', 'rx="4"') + chapa(x + w / 2, y + h / 2, m.n);
+    }
+    return o;
+  }
+  // zonas que se tocan
+  const zonas = m => { const [x, y, w, h] = m.r, a = 32, z = (id, x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent" data-s="${id}"/>`; return m.k !== 'isla' ? z(m.n, x, y, w, h) : z(m.n + 'A', x + a, y + h - a, w - 2 * a, a + 12) + z(m.n + 'B', x + w - a, y, a + 14, h) + z(m.n + 'C', x + a, y - 12, w - 2 * a, a + 12) + z(m.n + 'D', x - 14, y, a + 14, h); };
+
+  // estado: { '1A': {g, k} }  g: 0 caducado, 1 hoy o mañana, 2 en 30 días · k: cuántos productos
+  // o.caras: escribe en cada banda qué lado es · o.hechas: muebles con foto · o.ver: solo el trozo alrededor de ese mueble
+  const LADO = { A: 'Delante', B: 'Derecha', C: 'Detrás', D: 'Izquierda' };
+  const letreros = (m, h) => { const [x, y, w, H] = m.r, a = 32, P = (cx, cy, L, t, gi, si) => `<g transform="translate(${cx} ${cy}) rotate(${gi})">${R(-L / 2, -17, L, 34, si ? '#12513f' : '#fff', 'rx="8" stroke="#12513f" stroke-width="2.500"')}<text y="8" class="z${si ? ' b' : ''}">${si ? '✓ ' : ''}${t}</text></g>`;
+    if (m.k !== 'isla') return h.includes('' + m.n) ? P(x + w - 40, y + H - 18, 76, 'foto', 0, true) : '';
+    return [['A', x + w / 2, y + H - a / 2 + 1, w - 2 * a + 6, 0], ['C', x + w / 2, y + a / 2 - 1, w - 2 * a + 6, 0], ['B', x + w - a / 2 + 1, y + H / 2, H + 4, -90], ['D', x + a / 2 - 1, y + H / 2, H + 4, -90]].map(([l, cx, cy, L, gi]) => P(cx, cy, L, LADO[l], gi, h.includes(m.n + l))).join(''); };
+  let nSvg = 0;
+  function svg(E, o1) {
+    E = E || {}; const op = o1 || {};
+    let o = `<defs><linearGradient id="frio" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eefaff"/><stop offset="1" stop-color="#b5def2"/></linearGradient><linearGradient id="cong" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6ecff"/><stop offset="1" stop-color="#a9bcf0"/></linearGradient><linearGradient id="tapa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d3dce6"/><stop offset="1" stop-color="#b2c0cf"/></linearGradient><pattern id="suelo" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M0 0h60v60H0z" fill="#f2f5f7"/><path d="M0 0h30v30H0zM30 30h30v30H30z" fill="#e6ebef"/></pattern></defs>`;
+    o += R(6, 6, 708, 1060, '#21493d', 'rx="26"') + R(20, 20, 680, 1032, 'url(#suelo)', 'rx="14"');
+    // cámara frigorífica detrás de las puertas
+    o += `<path d="M20 186h38v698H20z" fill="#9fcbe2"/>` + [...Array(9)].map((_, i) => `<g transform="translate(37 ${232 + i * 76})" stroke="#fff" stroke-width="2.500" stroke-linecap="round"><path d="M0-9V9M-8-4.500L8 4.500M-8 4.500L8-4.500"/></g>`).join('') + R(20, 180, 196, 8, '#21493d') + R(20, 882, 196, 8, '#21493d');
+    // puertas de paso
+    const paso = (x, y, h) => R(x, y, 16, h, '#f2f5f7'), rot = (x, y, w, t) => R(x, y, w, 36, '#fff', 'rx="18" stroke="#12513f" stroke-width="2.500"') + `<text x="${x + w / 2}" y="${y + 25}" class="f">${t}</text>`;
+    o += paso(5, 126, 48) + rot(28, 132, 112, '‹ Aseos') + paso(5, 910, 64) + rot(28, 924, 134, '‹ Almacén');
+    o += R(698, 170, 17, 100, '#f2f5f7') + R(701, 170, 9, 46, '#8fd0ea', 'rx="3"') + R(701, 224, 9, 46, '#8fd0ea', 'rx="3"') + R(636, 176, 58, 88, '#cfdad3', 'rx="8"') + [0, 1, 2, 3, 4].map(i => R(643, 186 + i * 15, 44, 5, '#b4c4bb', 'rx="2"')).join('') + R(530, 202, 100, 36, '#1d8a4b', 'rx="18"') + `<text x="580" y="227" class="f b">Salida ›</text>`;
+    // cajas
+    const caja = (x, w, t) => sombra(x, 954, w, 72) + R(x, 954, w, 72, '#1f6b54', 'rx="10"') + R(x + 6, 960, w - 12, 60, '#2c8468', 'rx="6"') + R(x + 14, 968, 34, 24, '#17302a', 'rx="4"') + R(x + 18, 972, 26, 16, '#9fe3c4', 'rx="2"') + R(x + 20, 996, 22, 14, '#17302a', 'rx="3"') + `<text x="${x + w / 2 + 22}" y="997" class="f b">${t}</text>`;
+    o += caja(196, 138, 'Caja 2') + caja(396, 154, 'Caja 1');
+    // mueble suelto entre la 1 y la 2, sin número
+    o += sombra(335, 554, 120, 58) + R(335, 554, 120, 58, '#7b8f88', 'rx="10"') + R(341, 560, 108, 46, '#a9bab3', 'rx="6"') + R(394, 560, 2.5, 46, '#7b8f88') + [380, 404].map(x => R(x, 578, 6, 11, '#5d716a', 'rx="3"')).join('');
+    for (const m of M) o += mueble(m); if (op.caras) for (const m of M) o += letreros(m, op.hechas || []); for (const m of M) o += marca(m, E); for (const m of M) o += zonas(m);
+    const u = '-' + (++nSvg); o = o.replace(/id="(frio|cong|tapa|suelo)"/g, `id="$1${u}"`).replace(/url\(#(\w+)\)/g, `url(#$1${u})`);
+    let vb = '0 0 720 1072'; if (op.ver) { const m = M.find(x => x.n === parseInt(op.ver)), H = 330; vb = `0 ${Math.max(0, Math.min(1072 - H, Math.round(m.r[1] + m.r[3] / 2 - H / 2)))} 720 ${H}`; }
+    return `<svg viewBox="${vb}" class="plano${op.ver ? ' trozo' : ''}" role="img" aria-label="Plano de la tienda">${o}</svg>`;
+  }
+  // Sitio probable según el grupo del albarán y el nombre. Puede ser más de uno. Si hay duda, null y lo pregunta la app.
+  const PISTAS = [[/PIZZA|CONGELAD/, '19'], [/\bHIELO/, '20'], [/HELADO|MAGNUM|CORNETTO|\bPOLO\b/, '9', '20'], [/CHICLE|TRIDENT|ORBIT|HALLS|MENTOS|SMINT|\bFIVE\b/, '10'],
+    [/RED ?BULL|MONSTER|\bBURN\b|ENERGET/, '13'], [/COCA ?-?COLA|\bCOCACOLA/, '14'], [/CERVEZA|MAHOU|HEINEKEN|ESTRELLA|\bDAMM\b|AMSTEL|CRUZCAMPO|SAN MIGUEL|CORONITA|ALHAMBRA/, '12'],
+    [/SANDWICH|SANWIS|LIZARRAN|ENSALADILLA/, '11'], [/KAIKU|STARBUCKS|CAFFE? LATTE|MR BIG/, '8', '11'], [/BIFRUTAS|GRANINI|TRINA|FANTA|AQUARIUS|NESTEA|PEPSI|ZUMO|NECTAR|KAS\b|SCHWEPPES|\bSPRITE/, '15'],
+    [/^AGUA|FONT VELLA|LANJARON|BEZOYA|SOLAN|AQUABONA/, '16', '17'], [/YOGUR|\bALPRO|DANONE|ACTIMEL|BATIDO/, '18']];
+  const GRUPO = [[/CERVEZA/, '12'], [/ZUMO|REFRESCO/, '15'], [/LACTEO/, '18'], [/HELADO/, '9', '20'], [/CONGELAD/, '19'], [/\bAGUA/, '16', '17']];
+  const EMB = /CHORIZO|SALCHICH|JAMON|LONCH|QUESO|FUET|\bLOMO|PAVO|BEICON|BACON|MORTADELA/, NOEMB = /FRITO|SECOS|PANAD|BOLLER|DULCE|GALLETA|SNACK/;
+  // Lo visto en las fotos de la tienda: [palabras que tienen que estar en el nombre, muebles donde está]. Manda sobre lo demás.
+  const FOTOS = [];
+  const pl = t => (t || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const porFoto = n => { const w = pl(n).split(/[^A-Z0-9]+/); let b = null, m = 0; for (const [q, s] of FOTOS) { const k = pl(q).split(' '); if (k.length > m && k.every(x => w.some(y => y.startsWith(x)))) { b = s; m = k.length; } } return b; };
+  const adivina = (n, f) => { const v = porFoto(n); if (v) return v; const a = PISTAS.find(([r]) => r.test(pl(n))) || (EMB.test(pl(n)) && !NOEMB.test(pl(f)) ? [0, '11', '18'] : GRUPO.find(([r]) => r.test(pl(f)))); return a ? a.slice(1) : null; };
+  const CARA = { A: 'parte de delante', B: 'lado derecho', C: 'parte de atrás', D: 'lado izquierdo' };
+  // Cómo llegar, para quien no conoce los números. Siempre mirando la tienda desde las cajas
+  const COMO = { A: 'la que mira a las cajas', B: 'el que da a la pared de la salida', C: 'la que mira al fondo de la tienda', D: 'el que da a las puertas frías' };
+  const pista = s => { const n = parseInt(s), l = /[A-D]$/.test(s) && s.slice(-1);
+    if (l) return `La banda ${n} es ${['la más cercana a las cajas', 'la del medio', 'la más cercana al fondo'][n - 1]}. ${'AC'.includes(l) ? 'Es la parte' : 'Es el lado'} ${COMO[l].replace(/^(la|el) /, '')}.`;
+    if (n > 11 && n < 21) return `Pared de la izquierda, puerta de cristal ${n - 11} de 9 contando desde las cajas.`;
+    return { 4: 'Pared de la derecha, la primera desde las cajas.', 5: 'Pared de la derecha, la segunda desde las cajas.', 6: 'Pared de la derecha, la tercera desde las cajas.', 7: 'Pared de la derecha, la cuarta desde las cajas.', 8: 'Pared de la derecha, entre la estantería 7 y el arcón de helados.', 9: 'Pared de la derecha, el más cercano a la salida.', 10: 'Delante de la Caja 1.', 11: 'Delante de las cajas, junto a la estantería 10.', 21: 'Pared del fondo, la más cercana a la salida.', 22: 'Pared del fondo, la del medio.', 23: 'Pared del fondo, la más cercana a los aseos.' }[n]; };
+  const nombre = s => /[A-D]$/.test(s) ? `Banda ${s.slice(0, -1)}, ${CARA[s.slice(-1)]}` : { 11: 'Expositor frío 11', 8: 'Expositor frío 8', 9: 'Arcón de helados 9' }[s] || (+s > 11 && +s < 21 ? 'Puerta ' + s : 'Estantería ' + s);
+  // orden para hacer la tienda de una vuelta, empezando en las cajas
+  const VUELTA = ['11', '10', '1A', '1B', '4', '5', '6', '7', '8', '9', '1C', '2A', '2B', '2C', '3A', '3B', '3C', '21', '22', '23', '20', '19', '18', '3D', '17', '16', '2D', '15', '14', '1D', '13', '12'];
+  return { adivina, nombre, pista, VUELTA, M, svg, sitios: M.flatMap(m => m.k === 'isla' ? ['A', 'B', 'C', 'D'].map(l => m.n + l) : ['' + m.n]) };
+})();
+if (typeof module !== 'undefined') module.exports = Plano;
