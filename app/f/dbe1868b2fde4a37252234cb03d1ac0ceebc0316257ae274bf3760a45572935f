@@ -12,12 +12,12 @@ const Internet = (() => {
   function dist(a, b) { let p = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); p = q; } return p[b.length]; }
   const casa = (a, b) => { const c = Math.min(a.length, b.length), v = 1 - dist(a, b) / Math.max(a.length, b.length); return c > 3 && (a.startsWith(b) || b.startsWith(a)) ? Math.max(v, .85) : v < .6 ? 0 : v; };
   // las palabras que dicen poco pesan menos, y «TOSTARICA» es lo mismo que «TOSTA RICA»
-  const POCO = /^(ORIGINAL|CLASIC[OA]?S?|CLASSIC|PACK|BOLSA|CAJA|TARRINA|UNIDAD(ES)?|UDS?|CON|SIN|PARA|GRS?|NUEV[OA]|SABOR|FORMATO|FAMILIAR)$/, peso = w => w.length * (POCO.test(w) ? .3 : 1), pares = l => l.slice(1).map((w, i) => l[i] + w);
+  const POCO = /^(ORIGINAL|CLASIC[OA]?S?|CLASSIC|PACK|BOLSA|CAJA|TARRINA|UNIDAD(ES)?|UDS?|CON|SIN|PARA|GRS?|NUEV[OA]|SABOR|FORMATO|FAMILIAR|ELABORAD[OA]S?|HARINAS?|TRIGO|INTEGRAL(ES)?|ACEITE|AZEITE|OLIVA|GIRASOL|INGREDIENTES?|PRODUCTO|CONTIENE|DEL|LOS|LAS|THE|AND|WITH|ROUND)$/, peso = w => w.length * (POCO.test(w) ? .3 : 1), pares = l => l.slice(1).map((w, i) => l[i] + w);
   const nota = (t, n) => { const A = pals(t), B = pals(n); if (!A.length || !B.length) return 0; const PA = pares(A), PB = pares(B), en = (w, l, p) => Math.max(0, ...l.map(b => casa(w, b)), ...p.map(b => { const v = casa(w, b); return v > .85 ? v : 0; })), T = A.reduce((s, w) => s + peso(w), 0), h = A.reduce((s, w, i) => s + peso(w) * Math.max(en(w, B, PB), ...[PA[i - 1], PA[i]].map(j => j && B.some(b => dist(j, b) < 2) ? 1 : 0)), 0) / T, v = B.filter((b, i) => en(b, A, PA) > 0 || [PB[i - 1], PB[i]].some(j => j && A.some(w => dist(w, j) < 2))).length / B.length; return h * .8 + v * .2; };
   function nombre(p) { const m = [].concat(p.brands || '')[0].split(',')[0].trim(), n = String(p.product_name_es || p.product_name || '').trim(); if (!n) return ''; const t = pl(n).replace(/[^A-Z0-9]/g, '').includes(pl(m).replace(/[^A-Z0-9]/g, '')) ? n : m + ' ' + n; return (t + (p.quantity && !pl(t).includes(pl(p.quantity).split(' ')[0]) ? ' ' + p.quantity : '')).toUpperCase().replace(/[|@\s]+/g, ' ').slice(0, 78).trim(); }
   const url = (h, q, n) => `https://${h}.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=${n}&fields=${CAMPOS}`;
-  const mem = Datos.lee('hallados', {});
-  localStorage.removeItem('internet');
+  const mem = Datos.lee('hallados2', {});
+  localStorage.removeItem('internet'); localStorage.removeItem('hallados');
   /** Los que más se parecen a lo leído: [{ n, foto, v }]. Falla solo si no hay conexión. */
   const vistas = new Map(); // respuestas ya recibidas: al reintentar solo se pide lo que falló
   async function busca(t, ya) {
@@ -33,7 +33,7 @@ const Internet = (() => {
     }
     if (fallos && ![...V.values()].some(x => x.v > .6)) throw Error('red'); return fallos ? salida() : guarda(salida());
     function salida() { return [...V.values()].filter(x => x.v > .4).sort((a, b) => b.v - a.v || !!b.foto - !!a.foto || a.n.length - b.n.length).slice(0, 24).map(({ n, foto, v }) => ({ n, v: +v.toFixed(3), foto: /^https:\/\/[a-z]+\.openfoodfacts\.org\//.test(foto) ? foto : '' })); }
-    function guarda(o) { if (o.length) { const ks = Object.keys(mem); if (ks.length > 100) delete mem[ks[0]]; mem[k] = o; Datos.pon('hallados', mem); } return o; }
+    function guarda(o) { if (o.length) { const ks = Object.keys(mem); if (ks.length > 100) delete mem[ks[0]]; mem[k] = o; Datos.pon('hallados2', mem); } return o; }
   }
   // la foto hallada, en pequeño, para comparar sus colores con los del producto de la tienda
   const imagen = url => window.Android ? (Android.fotoRed ? new Promise((si, no) => { const id = ++num; esp[id] = t => t == null ? no(Error('red')) : si('data:image/jpeg;base64,' + JSON.parse(t).b); Android.fotoRed(id, url); setTimeout(() => { if (esp[id]) { delete esp[id]; no(Error('red')); } }, 12000); }).then(d => fetch(d)) : Promise.reject(Error('no'))) : fetch(url);

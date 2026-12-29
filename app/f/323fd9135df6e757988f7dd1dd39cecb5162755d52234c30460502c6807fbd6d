@@ -119,8 +119,6 @@ function listaMueble(s, foco) {
     if (Datos.vivos().some(p => p.n === n)) { const a = Datos.sitio(n); if (a && a.ss.includes(s)) Datos.ponSitio([n], a.ss.filter(x => x !== s)); } };
   const pon = async v => { v = v.trim().toUpperCase().replace(/[|@]/g, ' '); if (!v) return false; v = nom.find(n => Datos.clave(n) === Datos.clave(v)) || v; if ([...V.keys()].includes(v)) { tosta('Ya está en la lista'); return false; }
     const f = Estante.actuales(s)[0]; if (f) await apuntaFoto(s, f, [...Estante.puestos(f.p), { n: v }], Estante.puestos(f.n).filter(x => x.n !== v)); else if (nom.includes(v)) { const a = Datos.sitio(v); Datos.ponSitio([v], [...(a && a.fijo ? a.ss : []), s]); } else { tosta('Haz antes una foto del mueble'); return false; } return true; };
-  const cambia = async (n, v) => { v = v.trim().toUpperCase().replace(/[|@]/g, ' '); if (!v || v === n) return otra(); if ((Internet.de(n) || {}).n) Internet.pon(v, { n: v, f: '', l: n, m: 1 }); v = nom.find(q => Datos.clave(q) === Datos.clave(v)) || v; 
-    for (const f of Estante.actuales(s)) { const l = Estante.puestos(f.p); if (!l.some(x => x.n === n)) continue; await apuntaFoto(s, f, l.map(x => x.n === n ? { ...x, n: v } : x).filter((x, i, z) => z.findIndex(q => q.n === x.n) === i), Estante.puestos(f.n)); } otra(); };
   const I = campo({ placeholder: 'Producto que falta', maxLength: 80, autocapitalize: 'characters', enterKeyHint: 'done' }), mete = async () => { if (await pon(I.value)) otra(true); }; I.setAttribute('list', 'conocidos'); I.setAttribute('aria-label', 'Añadir un producto a este mueble'); I.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); mete(); } };
   D.append(dl, el('h3', '', `Productos de este mueble (${V.size})`));
   const ids = fotosMias(s), q = ids.filter(x => sinNombres(s).some(f => f.id === x)), du = F.filter(f => ids.includes(f.id) && Estante.puestos(f.p).some(x => x.n === '?'));
@@ -132,11 +130,11 @@ function listaMueble(s, foco) {
   else if (nada.length) D.append(bot(`🔄 Volver a buscar los que no tienen foto (${nada.length})`, 'lupa', () => { Internet.otraVez(nada); luego.clear(); pausa = 0; completa(); otra(); }));
   const como = n => { const q = Internet.de(n); return q ? q.no ? 'No lo encuentro en internet' : '' : !cola.some(z => z.x.n === n) ? '' : ahora === n ? 'Buscando en internet…' : luego.has(n) ? 'No ha respondido. Lo reintento solo' : 'En cola'; };
   let i = 0; for (const x of V.values()) {
-    const cen = el('div', 'cen'), fi = Internet.de(x.n), b = bot(fi && fi.n || x.n, 'nom', () => { if (x.p) return editar(x.p); const c = campo({ value: x.n, maxLength: 80, autocapitalize: 'characters', enterKeyHint: 'done' }); c.setAttribute('list', 'conocidos'); c.setAttribute('aria-label', 'Nombre del producto'); c.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); c.blur(); } }; c.onblur = () => cambia(x.n, c.value); b.replaceWith(c); c.focus(); }); cen.append(b); if (fi && fi.n && fi.n !== x.n) cen.append(el('span', 'alb', 'Albarán: ' + x.n)); if (fi && fi.d) cen.append(el('span', 'comp', 'Compruébalo: puede ser otro parecido')); if (como(x.n)) cen.append(el('span', 'alb', como(x.n)));
+    const cen = el('div', 'cen'), fi = Internet.de(x.n), abreP = () => verProducto(s, x.n, quitaDe), b = bot(fi && fi.n || x.n, 'nom', abreP); cen.append(b); if (fi && fi.n && fi.n !== x.n) cen.append(el('span', 'alb', 'Albarán: ' + x.n)); if (fi && fi.d) cen.append(el('span', 'comp', 'Compruébalo: puede ser otro parecido')); if (como(x.n)) cen.append(el('span', 'alb', como(x.n)));
     if (x.p) { const t = Datos.sitio(x.n).ss.filter(y => y !== s); cen.append(el('span', '', (x.p.f ? `${falta(x.p.f)} · ${bonita(x.p.f)}` : 'Sin fecha') + (t.length ? ` · también en ${donde(t)}` : ''))); }
-    D.append(el('div', 'fila', el('i', 'num', '' + ++i), ...cara(x.n, true), cen, equis(x.n + ' de este mueble', async () => { await quitaDe(x.n); otra(); tosta('Quitado de este mueble: ' + x.n); })));
+    const fila = el('div', 'fila toca', el('i', 'num', '' + ++i), ...cara(x.n, true), cen, equis(x.n + ' de este mueble', async () => { await quitaDe(x.n); otra(); tosta('Quitado de este mueble: ' + x.n); })); fila.dataset.n = x.n; fila.onclick = e => { if (!e.target.closest('button')) abreP(); }; D.append(fila);
   }
-  D.append(el('p', 'nota', V.size ? 'La X lo quita solo de este mueble. Toca un nombre para cambiarlo.' : 'Todavía no hay ninguno.')); return D;
+  D.append(el('p', 'nota', V.size ? 'Toca un producto para ver su ficha. La X lo quita solo de este mueble.' : 'Todavía no hay ninguno.')); return D;
 }
 /* ----- fotos de los muebles ----- */
 const cuando = s => new Date(s).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -221,20 +219,72 @@ async function completa() {
       let r = null; try { r = await Internet.mejor(x.n, m && x.x != null && de === f.id ? cerca(m, x) : null); } catch (e) { }
       if (!r) { const v = ((luego.get(x.n) || {}).v || 0) + 1; luego.set(x.n, { v, t: Date.now() + Math.min(10, v) * 45000 }); ahora = ''; refresca(s); if (++mal > 3) { pausa = Date.now() + 60000; break; } continue; }
       mal = 0; if (!puede()) break; const g = Fotos.mueble(s).find(y => y.id === f.id), l = g ? Estante.puestos(g.p) : [], nom = conocidos(), y = l.find(y => y.n === x.n); if (!y) continue;
-      const k = r.n ? ponFicha(x.n, r, nom, l.filter(z => z !== y).map(z => z.n)) : null; if (!k) { Internet.pon(x.n, { no: 2, o: r.o }); } else { y.n = k; await apuntaFoto(s, g, l, Estante.puestos(g.n)); cam = true; }
+      const k = r.n ? ponFicha(x.n, r, nom, l.filter(z => z !== y).map(z => z.n)) : null; if (!k) { Internet.pon(x.n, { no: 2, o: r.o }); } else { y.n = k; await apuntaFoto(s, g, l, Estante.puestos(g.n)); cam = true; const z = document.querySelector('.prod'); if (z && z.dataset.n === x.n && !$('#velo').hidden && !(document.activeElement && document.activeElement.tagName === 'INPUT')) vuelveA(s, k); }
       ahora = ''; refresca(s);
     }
   } finally { if (m) m.close(); completando = false; ahora = ''; if (cam && $('#velo').hidden) enMapa() ? pintaMapa() : pinta(); }
 }
+function mandaGoogle(c) {
+  if (window.Android) return Android.imagen ? Android.imagen(c.toDataURL('image/jpeg', .88).split(',')[1]) : tosta('Actualiza la app para buscar con Google');
+  c.toBlob(async b => { const f = new File([b], 'producto.jpg', { type: 'image/jpeg' }); try { await navigator.share({ files: [f] }); } catch (er) { if (er.name !== 'AbortError') tosta('Este navegador no deja compartir la foto'); } }, 'image/jpeg', .88);
+}
+async function copiado() { let t = ''; try { t = window.Android && Android.pega ? Android.pega() : await navigator.clipboard.readText(); } catch (e) { } t = (t || '').split('\n').map(q => q.trim()).filter(Boolean)[0] || ''; if (!t) tosta('No hay nada copiado. Copia el nombre en Google y vuelve.'); return t.slice(0, 78); }
+/* ----- ficha de un producto del mueble: tu foto, la de internet, el nombre, la fecha y todo lo que se puede hacer ----- */
+const vuelveA = (s, n) => { verSitio(s); const z = [...document.querySelectorAll('.listam .fila')].find(z => z.dataset.n === n); if (z) z.scrollIntoView({ block: 'center' }); };
+// cambia lo de internet (r) o el nombre en todas las fotos del mueble donde sale; devuelve cómo se llama ahora
+async function ponEnMueble(s, n, r) {
+  const nom = conocidos(), S = Estante.actuales(s).filter(f => Estante.puestos(f.p).some(x => x.n === n)), otros = S.flatMap(f => Estante.puestos(f.p)).map(x => x.n).filter(x => x !== n), k = r ? ponFicha(n, r, nom, otros, true) : n;
+  for (const f of S.filter(Fotos.mia)) { const l = Estante.puestos(f.p).map(x => x.n === n ? { ...x, n: k } : x); await apuntaFoto(s, f, l.filter((x, i) => l.findIndex(y => y.n === x.n) === i), Estante.puestos(f.n)); }
+  if (enMapa()) pintaMapa(); return k;
+}
+let buscandoF = '';
+function verProducto(s, n, quitaDe) {
+  const q = Estante.actuales(s).flatMap(f => Estante.puestos(f.p).filter(x => x.n === n).map(x => ({ f, x }))).sort((a, b) => (b.x.x != null) - (a.x.x != null))[0], p = Datos.vivos().find(y => y.n === n), nom = conocidos(), mio = !q || Fotos.mia(q.f), senalado = q && q.x.x != null;
+  let fi = Internet.de(n); const no = fi && fi.no; if (fi && !fi.n && !fi.f) fi = { ...fi, n: '' }; const visible = fi && fi.n || n, otra = k => verProducto(s, k || n, quitaDe), D = el('div', 'prod'); D.dataset.n = n; let recorte = null;
+  // tu foto (el trozo donde está) y la de internet, una al lado de la otra; al tocarlas se ven enteras
+  const tuya = bot('', 'ph', () => { if (!q) return; if (!mio) return verFoto(q.f.id, Plano.nombre(s), porQuien(q.f)); const ids = fotosMias(s); senala(s, ids, ids.indexOf(q.f.id), () => vuelveA(s, n), n); }), red = bot('', 'ph', () => { if (fi && fi.f) verDeRed(fi.f, visible); else if (mio) busca(); });
+  tuya.append(el('span', 'hueco', q ? 'Abriendo…' : 'Sin foto tuya'), el('b', '', 'Tu foto')); red.append(el('span', 'hueco', buscandoF === n || ahora === n ? 'Buscando…' : no ? 'No encontrada' : 'Sin foto todavía'), el('b', '', 'De internet'));
+  if (fi && fi.f) { const i = el('img'); i.src = fi.f; i.alt = 'Foto de internet'; i.referrerPolicy = 'no-referrer'; i.onerror = () => i.replaceWith(el('span', 'hueco', 'No se ha podido abrir')); red.querySelector('.hueco').replaceWith(i); }
+  if (q) (async () => { try { const m = await createImageBitmap(await Fotos.blob(q.f.id)); if (senalado) recorte = entero(m, q.x); const c = recorte || el('canvas'); if (!recorte) { const k = 500 / Math.max(m.width, m.height); c.width = m.width * k; c.height = m.height * k; c.getContext('2d').drawImage(m, 0, 0, c.width, c.height); } m.close(); const i = el('img'); i.alt = 'Tu foto'; i.src = c.toDataURL('image/jpeg', .85); tuya.querySelector('.hueco').replaceWith(i); } catch (e) { tuya.querySelector('.hueco').textContent = 'No se ha podido abrir'; } })();
+  const N = campo({ value: visible, maxLength: 80, autocapitalize: 'characters', enterKeyHint: 'done' }); N.setAttribute('aria-label', 'Nombre del producto'); N.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); guardaN(); } };
+  const guardaN = async () => { const v = limpio(N.value); if (!v || v === visible) return N.blur(); if (nom.includes(n) || !q) { Internet.pon(n, { f: '', l: n, ...(fi || {}), no: undefined, n: v, d: false, m: 1 }); await ponEnMueble(s, n); tosta('Nombre guardado'); return otra(); }
+    const o = nom.find(y => Datos.clave(y) === Datos.clave(v)) || v; Internet.pon(o, { f: '', l: n, ...(fi || {}), no: undefined, n: v, d: false, m: 1 }); for (const f of Estante.actuales(s).filter(Fotos.mia)) { const l = Estante.puestos(f.p); if (l.some(x => x.n === n)) await apuntaFoto(s, f, l.map(x => x.n === n ? { ...x, n: o } : x).filter((x, i, z) => z.findIndex(y => y.n === x.n) === i), Estante.puestos(f.n)); } tosta('Nombre guardado'); otra(o); };
+  const elige = async r => { const k = await ponEnMueble(s, n, r); tosta('Puesto: ' + r.n); otra(k); };
+  async function busca() { // por lo que ponga en el nombre; si es el que puso internet, por lo que se leyó en el envase
+    const v = limpio(N.value), t = v && v !== visible ? v : fi && fi.l && !fi.m ? fi.l : visible; buscandoF = n; otra(); let r = null;
+    try { let m = null; if (senalado) try { m = await createImageBitmap(await Fotos.blob(q.f.id)); } catch (e) { } for (let i = 0; i < 3 && !r; i++) try { r = await Internet.mejor(t, m && cerca(m, q.x), true); } catch (e) { } if (m) m.close(); } finally { buscandoF = ''; }
+    const abierta = () => { const z = document.querySelector('.prod'); return z && z.dataset.n === n && !$('#velo').hidden; }; if (!Estante.actuales(s).some(f => Estante.puestos(f.p).some(x => x.n === n)) && !p) return;
+    if (!r) { if (abierta()) { otra(); tosta('La página de los productos no responde. Prueba dentro de un rato.'); } return; }
+    if (!r.n) { if (!fi || !fi.n) Internet.pon(n, { no: 2, l: n, o: r.o }); if (abierta()) { otra(); tosta('No lo encuentro en esa página. Prueba con Google.'); } return; }
+    const k = await ponEnMueble(s, n, { ...r, d: false }), g = Internet.de(k); if (r.d && g) Internet.pon(k, { ...g, d: true, m: undefined }); if (abierta()) otra(k);
+  }
+  const O = ((fi && fi.o) || []).filter(r => r.n !== visible), G = el('div', 'hallados'); for (const r of O) { const b = bot('', '', () => elige({ ...r, o: fi.o })); if (r.foto) { const i = el('img'); i.src = r.foto; i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.onerror = () => i.remove(); b.append(i); } b.append(el('span', '', r.n)); G.append(b); }
+  const B = el('div', 'ops'), pon = (t, f) => B.append(bot(t, '', f));
+  if (mio) {
+    if (fi && fi.d) pon('✔ Sí, es ese', async () => { Internet.pon(n, { ...fi, d: false, m: 1 }); await ponEnMueble(s, n); otra(); });
+    pon(buscandoF === n ? '🌐 Buscando…' : fi && fi.f ? '🌐 Buscar otra foto' : '🌐 Buscar en internet', () => buscandoF === n || busca());
+    if (senalado) pon('🔍 Buscar mi foto en Google', () => recorte ? (mandaGoogle(recorte), pegaB.hidden = false) : tosta('Espera a que se abra tu foto'));
+    const pegaB = bot('📋 Pegar el nombre copiado', '', async () => { const t = await copiado(); if (t) { N.value = limpio(t); await guardaN(); } }); pegaB.hidden = true; B.append(pegaB);
+    if (fi && fi.f) pon('Quitar la foto de internet', async () => { Internet.pon(n, { ...fi, f: '', d: false, m: 1 }); await ponEnMueble(s, n); otra(); });
+  }
+  if (p) pon('📅 Cambiar la fecha', () => editar(p)); const dato = (a, b) => el('p', 'dato', el('b', '', a + ': '), b);
+  D.append(el('div', 'dosf', tuya, red), fi && fi.d ? el('p', 'comp', 'Compruébalo: puede ser otro parecido.') : '', el('label', '', 'Nombre', el('div', 'mete', N, bot('Guardar', 'fuerte', guardaN))));
+  if (nom.includes(n) && visible !== n) D.append(dato('En el albarán', n)); else if (fi && fi.l && fi.l !== visible) D.append(dato('Leído en tu foto', fi.l)); if (p) D.append(dato('Caduca', p.f ? `${bonita(p.f)} (${falta(p.f).toLowerCase()})` : 'sin fecha'));
+  if (!mio) D.append(el('p', 'nota', 'Solo lo puede cambiar quien subió la foto.')); D.append(B); if (O.length && mio) D.append(el('b', '', '¿Es otro? Toca el bueno:'), G); if (O.length || fi && fi.f) D.append(el('p', 'nota', 'Datos y fotos: Open Food Facts'));
+  const X = $('#velo').hidden ? 0 : ($('#hojita .prod') || {}).dataset ? $('#hojita').scrollTop : 0; if (!mio) N.disabled = true;
+  abre(el('h2', '', visible), D, el('div', 'bts', bot('Quitar del mueble', 'no', async () => { await quitaDe(n); if (enMapa()) pintaMapa(); verSitio(s); tosta('Quitado de este mueble: ' + visible); }), bot('Volver', '', () => vuelveA(s, n)))); $('#hojita').scrollTop = X;
+}
+// La foto de internet, grande
+function verDeRed(u, t) { const V = $('#visor'), i = el('img'), sal = () => { V.hidden = true; V.cierra = null; V.replaceChildren(); }; i.alt = t; i.referrerPolicy = 'no-referrer'; i.onerror = () => { i.onerror = null; i.src = u; }; i.src = u.replace(/\.200\.jpg$/, '.400.jpg'); V.replaceChildren(el('div', 'cab', el('b', '', t), bot('Cerrar', '', sal)), el('div', 'rollo grandef', i)); V.cierra = sal; V.hidden = false; }
 const originales = new Map(); // la foto tal como salió de la cámara, mientras la app siga abierta: se lee mejor
-function senala(s, ids, desde, alSalir) {
+function senala(s, ids, desde, alSalir, cual) {
   const V = $('#visor'), nom = conocidos(), al = Datos.lee('alias', {}); let i = Math.max(0, desde || 0), cierraFoto = () => { };
   const sal = () => { cierraFoto(); V.hidden = true; V.cierra = null; V.replaceChildren(); if (enMapa()) pintaMapa(); alSalir ? alSalir() : verSitio(s); setTimeout(completa, 800); };
   const pasa = async d => { const n = i + d; if (n < 0) return; if (n >= ids.length) { sal(); return tosta('Listo: ' + Plano.nombre(s)); } i = n; await abreF(); };
   async function abreF() {
     cierraFoto(); const id = ids[i], f = Fotos.mueble(s).find(x => x.id === id); if (!f) return i + 1 < ids.length ? pasa(1) : sal();
     let m, u; try { const b = await Fotos.blob(id); m = await createImageBitmap(originales.get(id) || b); u = URL.createObjectURL(b); } catch (e) { sal(); return tosta('No se ha podido abrir la foto. Mira que haya internet.'); }
-    let L = Estante.puestos(f.p == null ? f.r : f.p).map(x => x.n === '?' ? { ...x, n: '', duda: true } : x), no = Estante.puestos(f.n), viva = true, mover = false, zoom = 1, foco = null; const pr = m.height / m.width;
+    let L = Estante.puestos(f.p == null ? f.r : f.p).map(x => x.n === '?' ? { ...x, n: '', duda: true } : x), no = Estante.puestos(f.n), viva = true, mover = false, zoom = 1, foco = cual && L.find(x => x.n === cual) || null; cual = null; const pr = m.height / m.width;
     const guarda = () => apuntaFoto(s, f, L.filter(x => !x.lee).map(x => ({ ...x, n: x.n || '?' })), no);
     const im = el('img'), Z = el('div', 'numerada dibuja', im), R = el('div', 'rollo', Z), P = el('div', 'nombres'), txt = el('p', 'pista'); im.alt = 'Foto de ' + Plano.nombre(s); im.src = u; im.draggable = false;
     const minimo = () => Math.min(1, R.clientHeight / (innerWidth * pr)), tam = (z, fx, fy, px, py) => { const w = R.clientWidth, h = R.clientHeight; px = px == null ? w / 2 : px; py = py == null ? h / 2 : py; if (fx == null) { fx = (R.scrollLeft + px) / Math.max(1, Z.offsetWidth); fy = (R.scrollTop + py) / Math.max(1, Z.offsetHeight); } zoom = Math.max(minimo(), Math.min(7, z)); Z.style.width = innerWidth * zoom + 'px'; R.scrollLeft = fx * Z.offsetWidth - px; R.scrollTop = fy * Z.offsetHeight - py; };
@@ -280,10 +330,9 @@ function senala(s, ids, desde, alSalir) {
     const dejaLeido = async x => { const f = Internet.de(x.n), l = f.l || x.n; if (!nom.includes(x.n)) { if (L.some(y => y !== x && y.n === l)) return tosta('Ya hay otro con ese nombre'); x.n = l; } Internet.pon(x.n, { n: '', f: '', l, m: 1, o: f.o }); pinta(); await guarda(); };
     function enGoogle(x) { // el producto entero, no solo el letrero
       const c = entero(m, x); x.pega = true; pinta();
-      if (window.Android) return Android.imagen ? Android.imagen(c.toDataURL('image/jpeg', .88).split(',')[1]) : tosta('Actualiza la app para buscar con Google');
-      c.toBlob(async b => { const f = new File([b], 'producto.jpg', { type: 'image/jpeg' }); try { await navigator.share({ files: [f] }); } catch (er) { if (er.name !== 'AbortError') tosta('Este navegador no deja compartir la foto'); } }, 'image/jpeg', .88);
+      mandaGoogle(c);
     }
-    const pega = async x => { let t = ''; try { t = window.Android && Android.pega ? Android.pega() : await navigator.clipboard.readText(); } catch (e) { } t = (t || '').split('\n').map(q => q.trim()).filter(Boolean)[0] || ''; if (!t) return tosta('No hay nada copiado. Copia el nombre en Google y vuelve.'); await deRed(x, t.slice(0, 78)); };
+    const pega = async x => { const t = await copiado(); if (t) await deRed(x, t); };
     function panelRed(x) {
       const D = el('div', 'red'), fi = Internet.de(x.n), G0 = fi && fi.f ? el('img', 'grande') : null, O = ((fi && fi.o) || (Array.isArray(x.web) ? x.web : [])).filter(r => !fi || r.n !== fi.n);
       if (G0) { G0.src = fi.f; G0.alt = 'Foto de internet'; G0.onerror = () => G0.remove(); D.append(G0); }
@@ -304,7 +353,7 @@ function senala(s, ids, desde, alSalir) {
     const aj = () => { if (!(document.activeElement && document.activeElement.tagName === 'INPUT')) tam(zoom); }; addEventListener('resize', aj);
     cierraFoto = () => { viva = false; removeEventListener('resize', aj); URL.revokeObjectURL(u); if (f.p == null || L.some(x => x.lee)) guarda(); cierraFoto = () => { }; };
     const ult = i === ids.length - 1; V.replaceChildren(el('div', 'cab', el('b', '', ids.length > 1 ? `Foto ${i + 1} de ${ids.length}` : 'Señala los nombres'), bot('Cerrar', '', sal)), R, txt, el('div', 'herr chicas', modo, bot('＋', '', () => tam(zoom * 1.5)), bot('－', '', () => tam(zoom / 1.5)), vacia), P, el('div', 'herr pasos', i ? bot('‹ Anterior', '', () => pasa(-1)) : '', bot(ult ? '✔ Terminar' : 'Siguiente foto ›', 'fuerte', () => pasa(1))));
-    V.cierra = sal; V.hidden = false; R.style.touchAction = 'none'; pinta(); (async () => { for (const x of [...L]) if (viva && x.n && !x.lee && x.web !== 'busca' && Internet.falta(x.n)) { await enRed(x); } })(); const mi = minimo(); tam(mi > .55 ? mi : 1, .5, 0, null, 0);
+    V.cierra = sal; V.hidden = false; R.style.touchAction = 'none'; pinta(); (async () => { for (const x of [...L]) if (viva && x.n && !x.lee && x.web !== 'busca' && Internet.falta(x.n)) { await enRed(x); } })(); const mi = minimo(); const alFoco = foco && foco.x != null ? { ...foco } : null; if (alFoco) im.onload = () => { if (viva) tam(1.5, alFoco.x / 1000, alFoco.y / 1000 / pr); }; tam(mi > .55 ? mi : 1, .5, 0, null, 0);
   }
   abreF();
 }
