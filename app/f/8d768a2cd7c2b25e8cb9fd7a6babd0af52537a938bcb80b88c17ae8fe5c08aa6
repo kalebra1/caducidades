@@ -115,19 +115,37 @@ $('#velo').onclick = e => { if (e.target.id === 'velo') cierra(); };
 function abre(...h) { $('#tosta').hidden = true; const f = $('#hojita'); f.onsubmit = e => e.preventDefault(); f.replaceChildren(...h); $('#velo').hidden = false; f.scrollTop = 0; return f; }
 function pregunta(t, d, si, f) { abre(el('h2', '', t), el('p', '', d), el('div', 'bts', bot('Cancelar', '', cierra), bot(si, 'no', () => { cierra(); f(); }))); }
 // Ficha de producto: sirve para meter a mano, cambiar la fecha y resolver dudas
+// Fecha tecleada: 210227 → 21/02/27, y el siglo lo pone la app. Al lado, el calendario por si se prefiere.
+function campoFecha(f0) {
+  const T = el('input'), C = el('input'), ve = el('small', 'vefecha'), cal = el('span', 'cal', '📅', C), nodo = el('div', '', el('div', 'fecha', T, cal), ve);
+  T.type = 'text'; T.inputMode = 'numeric'; T.placeholder = 'día mes año: 21 02 27'; T.autocomplete = 'off'; T.maxLength = 10; T.setAttribute('aria-label', 'Fecha de caducidad'); T.className = 'tfecha';
+  C.type = 'date'; C.min = '2020-01-01'; C.max = '2060-12-31'; C.setAttribute('aria-label', 'Elegir en el calendario');
+  const iso = () => { const p = T.value.split(/\D+/).filter(Boolean); if (p.length !== 3 || !(p[2].length === 4 || p[2].length === 2 && p[2] !== '20')) return ''; const d = +p[0], m = +p[1], a = p[2].length === 2 ? 2000 + +p[2] : +p[2]; return m < 1 || m > 12 || d < 1 || a < 2020 || a > 2060 || d > new Date(a, m, 0).getDate() ? '' : `${a}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; };
+  const larga = f => new Date(f + 'T12:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const mira = () => { const f = iso(), n = T.value.replace(/\D/g, '').length; ve.textContent = f ? larga(f) + (f < hoy() ? ' · ya ha pasado' : '') : n >= 6 && !/20$/.test(T.value) || n >= 8 ? 'Esa fecha no existe' : ''; ve.classList.toggle('no', !f || f < hoy()); C.value = f; };
+  T.oninput = e => {
+    if (!/^delete/.test(e.inputType || '')) {
+      let p = T.value.split(/\D+/), fin = /\D$/.test(T.value); if (p.length === 1 || p[0].length > 2 || (p[1] || '').length > 2) { const x = p.join(''); p = [x.slice(0, 2), x.slice(2, 4), x.slice(4, 8)].filter((z, i) => z || !i); fin = false; }
+      for (const [i, max] of [[0, 3], [1, 1]]) if (p[i] && p[i].length === 1 && (+p[i] > max || p.length > i + 1 || fin)) p[i] = '0' + p[i];
+      p = p.filter((z, i) => z || i === 0).slice(0, 3); T.value = p.join('/') + (p.length < 3 && p[p.length - 1].length === 2 ? '/' : '');
+    } mira();
+  };
+  C.onchange = () => { if (C.value) { T.value = C.value.split('-').reverse().map((z, i) => i === 2 ? z.slice(2) : z).join('/'); mira(); } };
+  const api = { nodo, get value() { return iso(); }, set value(f) { T.value = f ? f.split('-').reverse().map((z, i) => i === 2 ? z.slice(2) : z).join('/') : ''; mira(); }, get mal() { return T.value && !iso(); }, focus() { T.focus(); T.select(); } }; api.value = f0; return api;
+}
 function ficha(op) {
   const { tit, n = '', f = '', foto, nota, quitar, otro, alGuardar } = op;
   const N = el('input'); N.type = 'text'; N.value = n; N.maxLength = 80; N.autocapitalize = 'characters'; N.autocomplete = 'off';
-  const F = el('input'); F.type = 'date'; F.value = f; F.min = '2020-01-01'; F.max = '2060-12-31';
+  const F = campoFecha(f);
   const err = el('p', 'err'); err.hidden = true; const g = el('button', 'fuerte', 'Guardar'); g.type = 'submit';
-  const lee = () => { const a = N.value.trim().replace(/\s+/g, ' '), b = F.value; err.textContent = !a ? 'Falta el nombre del producto.' : !b ? 'Falta la fecha de caducidad.' : ''; err.hidden = !err.textContent; return err.hidden ? { n: a, f: b } : null; };
+  const lee = () => { const a = N.value.trim().replace(/\s+/g, ' '), b = F.value; err.textContent = !a ? 'Falta el nombre del producto.' : F.mal ? 'La fecha no está completa. Escribe día, mes y año, por ejemplo 21 02 27.' : !b ? 'Falta la fecha de caducidad.' : ''; err.hidden = !err.textContent; return err.hidden ? { n: a, f: b } : null; };
   const h = [el('h2', '', tit)]; if (foto) { const i = el('img'); i.src = foto; i.alt = 'Trozo del albarán'; h.push(i); if (op.hojaDe) { i.onclick = () => verHoja(op.hojaDe); h.push(bot('🔍 Ver en el albarán', 'lupa', () => verHoja(op.hojaDe))); } } if (nota) h.push(el('p', '', nota));
   // sugerencias con lo que ya ha habido y sitio en la tienda
   const S = el('div', 'sug'), L = el('div', 'lugar'), nombres = [...new Map(Datos.nombres.map(x => [Datos.clave(x), x])).values()];
   const lugar = () => { const v = N.value.trim(), s = v && Datos.sitio(v); L.hidden = !v; L.replaceChildren(el('span', '', s ? `📍 ${donde(s.ss)}` : '📍 Sin sitio en el mapa'), bot(s ? 'Cambiar' : 'Ponerlo', '', () => { const x = { ...op, n: N.value.trim().replace(/\s+/g, ' '), f: F.value }; elige(x.n, z => { Datos.ponSitio([x.n], z); ficha(x); }, () => ficha(x)); })); };
   const sugiere = () => { const q = N.value.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/\s+/).filter(Boolean), v = Datos.clave(N.value); S.replaceChildren(...(v.length < 2 ? [] : nombres.filter(x => { const w = x.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^A-Z0-9]+/); return Datos.clave(x) !== v && q.every(a => w.some(b => b.startsWith(a))); }).slice(0, 4).map(x => bot(x, '', () => { N.value = x; sugiere(); lugar(); F.focus(); })))); };
   N.oninput = () => { sugiere(); lugar(); }; lugar();
-  h.push(el('label', '', 'Producto', N), S, el('label', '', 'Fecha de caducidad', F), L, err, el('div', 'bts', bot('Cancelar', '', cierra), g));
+  h.push(el('label', '', 'Producto', N), S, el('div', 'lab', 'Fecha de caducidad', F.nodo), L, err, el('div', 'bts', bot('Cancelar', '', cierra), g));
   if (otro) h.push(el('div', 'bts', bot('Guardar y meter otro', '', () => { const r = lee(); if (r) { alGuardar(r); N.value = ''; F.value = ''; lugar(); N.focus(); } })));
   if (quitar) h.push(el('div', 'bts', bot('Quitar de la lista', 'no', () => { cierra(); quitar(); })));
   abre(...h).onsubmit = e => { e.preventDefault(); const r = lee(); if (r) { cierra(); alGuardar(r); } };
@@ -140,14 +158,16 @@ const aMano = () => ficha({ tit: 'Meter a mano', otro: true, alGuardar: r => { i
 /* ---------- lector ---------- */
 // iPhone y iPad dan menos memoria a las webs
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1;
-let W, nW = 0; const esp = {};
+let nW = 0; const esp = {}, Ws = [];
+const A_LA_VEZ = 1; // dos a la vez gasta el doble de memoria (1,6 GB): no compensa
 function lector() {
-  if (W) return W; W = new Worker('lector.js', { type: 'module' });
-  W.onmessage = ({ data: d }) => { const e = esp[d.id]; if (!e) return; if ('p' in d) return e.av(d.p); delete esp[d.id]; d.ok ? e.si(d.ok) : e.no(Error(d.error)); };
-  W.onerror = e => { for (const k in esp) { esp[k].no(Error(e.message || 'lector')); delete esp[k]; } W = null; };
-  return W;
+  const libre = Ws.sort((a, b) => a.n - b.n)[0]; if (libre && (!libre.n || Ws.length >= A_LA_VEZ)) return libre;
+  const w = { n: 0, w: new Worker('lector.js', { type: 'module' }) }; Ws.push(w);
+  w.w.onmessage = ({ data: d }) => { const e = esp[d.id]; if (!e) return; if ('p' in d) return e.av(d.p); delete esp[d.id]; w.n--; d.ok ? e.si(d.ok) : e.no(Error(d.error)); };
+  w.w.onerror = e => { for (const k in esp) if (esp[k].w === w) { esp[k].no(Error(e.message || 'lector')); delete esp[k]; } Ws.splice(Ws.indexOf(w), 1); };
+  return w;
 }
-const leeHoja = (img, av, trozo) => new Promise((si, no) => { const id = ++nW; esp[id] = { si, no, av }; lector().postMessage({ id, img, trozo, lado: IOS ? 1920 : 2560 }, [img]); });
+const leeHoja = (img, av, trozo) => new Promise((si, no) => { const id = ++nW, w = lector(); w.n++; esp[id] = { si, no, av, w }; w.w.postMessage({ id, img, trozo, lado: IOS ? 1920 : 2560 }, [img]); });
 
 /* ---------- revisión del pedido ---------- */
 // hojas: { nom, est:'cola'|'lee'|'ok'|'mal', p, r } ; dec: lo que ha decidido la persona en cada producto
@@ -182,7 +202,10 @@ async function repasa(r, blob, giro) {
   m.close();
 }
 async function sigue() {
-  if (leyendo) return; leyendo = true; let h;
+  if (leyendo) return; leyendo = true; await Promise.all(Array.from({ length: A_LA_VEZ }, lectura)); leyendo = false; if (hojas.some(x => x.est === 'cola')) sigue(); else pintaBorrador();
+}
+async function lectura() {
+  let h;
   while ((h = hojas.find(x => x.est === 'cola'))) {
     h.est = 'lee'; pintaRev();
     try {
@@ -197,7 +220,6 @@ async function sigue() {
     } catch (e) { h.est = 'mal'; h.err = 'No he podido leer esta hoja. Prueba otra vez.'; console.error(e); }
     delete h.saca; guardaBorrador(); pintaRev(); pintaBorrador();
   }
-  leyendo = false;
 }
 // Lista final a partir de las hojas y de lo decidido
 function pedido() {
@@ -372,7 +394,7 @@ if (!window.Android && 'serviceWorker' in navigator && location.protocol.startsW
 
 /* ---------- versión nueva (Android): sale antes que nada, se pulsa y se pone sola ---------- */
 if (window.Android && Android.version) {
-  $('#version').textContent = 'Versión ' + Android.version() + ' · se actualiza sola'; let datos = null;
+  $('#version').textContent = 'Versión ' + Android.version() + ''; let datos = null;
   const caja = (...h) => { const N = $('#nueva'); N.replaceChildren(el('div', '', ...h)); N.hidden = false; };
   const ofrece = (fallo) => caja(el('h2', '', 'Hay una versión nueva'), el('p', '', fallo || `Caducidades ${datos.nombre}. Tu lista no se borra.`), datos.cambios && datos.cambios.length ? el('ul', '', ...datos.cambios.map(c => el('li', '', String(c)))) : '',
     bot(fallo ? 'Probar otra vez' : 'Actualizar', 'ya', () => { caja(el('h2', '', 'Actualizando…'), el('div', 'bar', el('i')), el('p', '', 'No cierres la app. Tarda poco.')); Android.actualiza(); }), bot('Ahora no', 'luego', () => { $('#nueva').hidden = true; datos.visto = 1; }));

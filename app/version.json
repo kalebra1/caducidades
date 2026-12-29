@@ -1,17 +1,16 @@
 {
  "app": "caducidades",
- "v": 22,
- "nombre": "2.2",
+ "v": 23,
+ "nombre": "2.3",
  "cambios": [
-  "Botón «Ver en el albarán»: abre la foto con un círculo donde está el producto.",
-  "Ya no pregunta nada hasta que termina de leer todas las hojas.",
-  "Si a una comida no le ve la fecha, la busca otra vez ampliada."
+  "La fecha se puede escribir: pones 210227 y sale 21/02/27. El calendario sigue al lado.",
+  "Debajo te dice la fecha entera, y avisa si no existe o ya ha pasado."
  ],
  "f": {
   "albaran.js": "fe74a6cdd7348e7626ac4d9168c01671c9526caa7468be4e3ef331a3be975267",
-  "app.js": "45370e5db13dcfc4e2b24a3e4559923ff922d30ae3d2389f3418fdc680244e13",
+  "app.js": "8d768a2cd7c2b25e8cb9fd7a6babd0af52537a938bcb80b88c17ae8fe5c08aa6",
   "datos.js": "294d010bff8f78ea75f43aadf309583339f096553fb2deb2fd2b8994b9d52cca",
-  "estilo.css": "91b5b4b109e91efe4ac244a56c1eaedc35b4a1fae9f02b38860f6f1666eac29f",
+  "estilo.css": "c7d8c50e246e8dd4952b90ad1691257c95a9d6e66ef6142ff43d4237cd4a24b5",
   "fonts/b500.woff2": "2bb52fb4fc06f72bb4207d0ef3961530ae27fb9cddbda5581d70b14ba44e3d4e",
   "fonts/b600.woff2": "87bea23eaaaeb69ed2a687734cdb54e8dd37f9abd02b19501d744a20e154e77a",
   "fonts/b700.woff2": "988f33884418f5bf58b16429866b8aa53e1327c2cdfac43a09a00c86e1a3a133",
