@@ -12,19 +12,19 @@ const Estante = (() => {
   // cada texto: qué pone, centro, alto, ancho y seguridad de la lectura (0 a 99)
   const jun = t => pl(t).replace(/[^A-Z0-9Ñ]/g, ''), MJ = MARCAS.map(m => [jun(m), m]);
   const GEN = new Set(['MUFFINS', 'SOBAOS', 'MAGDALENAS', 'GALLETAS', 'BARQUILLOS', 'CROISSANT', 'NAPOLITANAS', 'BISCOTES', 'ROLLINO', 'PISTACCHIO', 'PIPASTIJUANA', 'BUENO', 'VALOR', 'HERO']);
-  function marca(t) { const j = jun(t); if (j.length < 4) return null; for (const [k, m] of MJ) if (j === k || j.length > 4 && dist(j, k, 1) < 2 || k.length > 8 && dist(j, k, 2) < 3 || j.length > 3 && j.length >= k.length * .57 && (k.endsWith(j) || k.startsWith(j)) || j.length > 5 && m.includes(' ') && pl(m).split(' ').some(q => q === j || q.length > 6 && dist(q, j, 2) < 3)) return m; return null; }
+  function marca(t) { const j = jun(t); if (j.length < 4) return null; for (const [k, m] of MJ) if (j === k || j.length > 4 && dist(j, k, 1) < 2 || k.length > 8 && dist(j, k, 2) < 3 || j.length > 5 && j.length === k.length && j[0] === k[0] && j.slice(-2) === k.slice(-2) && dist(j, k, 2) < 3 || j.length > 3 && j.length >= k.length * .57 && (k.endsWith(j) || k.startsWith(j)) || j.length > 5 && m.includes(' ') && pl(m).split(' ').some(q => q === j || q.length > 6 && dist(q, j, 2) < 3)) return m; return null; }
   // marcas que ya son el producto
   const PROD = new Set(['TOSTARICA', 'OREO', 'PRINCIPE', 'MARBU', 'CHIPSAHOY', 'FILIPINOS', 'DIGESTIVE', 'CHIQUILIN', 'KITKAT', 'NESQUIK', 'LACASITOS', 'CONGUITOS', 'SNICKERS', 'TWIX', 'BOUNTY', 'MALTESERS', 'MARS', 'SMINT', 'TICTAC', 'BOLLYCAO', 'PANTERAROSA', 'TIGRETON', 'PHOSKITOS', 'BONY', 'KNOPPERS', 'SNATTS', 'MAGNUM', 'CORNETTO', 'BIFRUTAS', 'NUTELLA', 'BELVITA', 'TUC', 'RITZ']);
   // cada texto: qué pone, centro, alto, ancho y seguridad de la lectura (0 a 99). Con «€» delante, es de una etiqueta de precio
   const lee = w => (w || '').split('|').map(z => { const m = z.match(/^(.*)@(\d+),(\d+),(\d+)(?:,(\d+),(\d+))?$/); if (!m) return null; const e = m[1][0] === '€', t = e ? m[1].slice(1) : m[1]; return { t, e, x: +m[2], y: +m[3], h: +m[4], w: +(m[5] || m[4] * t.length * .5), s: +(m[6] || 90), p: pal(t), j: jun(t) }; }).filter(Boolean);
-  const escribe = r => { const e = v => Math.max(1, Math.round(v / r.ancho * 1000)); return 'v3|' + r.lineas.filter(l => l.e || l.t === '?' || /[A-Za-zÀ-ÿ]{2}/.test(l.t)).map(l => `${l.e ? '€' : ''}${l.t.replace(/[|@€]/g, ' ').slice(0, 60)}@${e(l.x)},${e(l.y)},${e(l.h)},${e(l.w)},${Math.min(99, Math.round(l.s * 100))}`).slice(0, 280).join('|'); };
+  const escribe = r => { const e = v => Math.max(1, Math.round(v / r.ancho * 1000)); return 'v4|' + r.lineas.filter(l => l.e || l.t === '?' || /[A-Za-zÀ-ÿ]{2}/.test(l.t)).map(l => `${l.e ? '€' : ''}${l.t.replace(/[|@€]/g, ' ').slice(0, 60)}@${e(l.x)},${e(l.y)},${e(l.h)},${e(l.w)},${Math.min(99, Math.round(l.s * 100))}`).slice(0, 280).join('|'); };
   const toca = (q, l) => l.p.some(v => igual(q, v)) || q.length > 3 && l.j.includes(q);
   // 2: está · 1: se ve la marca, pero no cuál es · 0: no
   function mira(n, L) {
-    const T = [...new Set(pal(n))]; if (!T.length) return { v: 0 }; let b = { v: 0, k: 0 };
+    const T = [...new Set(pal(n))]; if (!T.length) return { v: 0 }; const soloM = MJ.some(([k]) => k === T.join('') && !PROD.has(k)); /* solo la marca no basta */ let b = { v: 0, k: 0 };
     for (const a of L) {
       if (!T.some(q => toca(q, a))) continue; const R = Math.max(70, a.h * 7), C = L.filter(l => Math.abs(l.x - a.x) < R && Math.abs(l.y - a.y) < R), si = T.filter(q => C.some(l => toca(q, l))), k = si.length;
-      const v = k === T.length && (k > 1 || T[0].length > 3) || k > 1 && k / T.length > .5 ? 2 : si.includes(T[0]) && T[0].length > 3 ? 1 : 0;
+      const v = k === T.length && (k > 1 || T[0].length > 3) || k > 1 && k / T.length > .5 ? soloM ? 1 : 2 : si.includes(T[0]) && T[0].length > 3 ? 1 : 0;
       if (v > b.v || v === b.v && k > b.k) b = { v, k, a, m: T[0], ls: C.filter(l => si.some(q => toca(q, l))) };
     }
     return b;
@@ -39,6 +39,7 @@ const Estante = (() => {
     }
     const o = l.slice().sort((a, b) => a.y - b.y), r = []; let f = null; for (const x of o) { if (!f || x.y - f.y > 90) r.push(f = { y: x.y, l: [] }); f.l.push(x); } return r.flatMap(f => f.l.sort((a, b) => a.x - b.x));
   }
+  const VAGAS = /^(GLUTEN|SIN|CHOCO|CHOCOLATE|CACAO|COCO|LECHE|CREMA|MINI|ORIGINAL|BLANCO|NEGRO|VAINILLA|FRESA|INTEGRAL|TRIGO|CLASIC[AO]?|SAL|NATURAL|LIGHT|ZERO)$/;
   const parec = (a, b) => igual(a, b) || a.length > 4 && b.length > 4 && a.slice(0, 4) === b.slice(0, 4), cubre = (a, b) => Math.min(a.x + a.w / 2, b.x + b.w / 2) - Math.max(a.x - a.w / 2, b.x - b.w / 2);
   // Un grupo por envase: letreros uno encima de otro, o seguidos en el mismo renglón
   function grupos(L) {
@@ -68,7 +69,7 @@ const Estante = (() => {
     for (const a of G.filter(x => x.solo)) { const b = G.filter(x => x !== a && !x.quita && (x.s >= 85 || x.alto > 12 && x.t.split(' ').some(q => q.length > 3)) && (!x.m || jun(x.t) !== jun(a.t) && x.m !== a.m && Math.abs(x.y - a.y) < 12)).map(x => [cubre(a, x) >= .5 * Math.min(a.w, x.w) && x.y > a.y && x.y - a.y < 135 ? x.y - a.y : Math.abs(x.y - a.y) < x.h * .8 && -cubre(a, x) < a.alto * 1.6 ? 1 : 1e9, x]).sort((p, q) => p[0] - q[0])[0];
       if (b && b[0] < 1e9) { Object.assign(b[1], { t: a.t + ' ' + b[1].t, m: a.m, con: true }, marco([a, b[1]])); a.quita = true; } }
     G = G.filter(x => !x.quita); const al = G.filter(x => x.s >= 85).map(x => x.alto).sort((a, b) => a - b), lim = al.length ? Math.max(13, Math.min(20, al[Math.floor(al.length * .7)] * .45)) : 12, borde = x => x.x - x.w / 2 < 6 || x.x + x.w / 2 > 994;
-    G = G.filter(x => (x.s >= 85 ? x.alto >= lim || x.con || x.m && !x.solo : x.con || x.alto >= Math.max(lim, 17) && x.t.split(' ').some(q => jun(q).length > 3)) && !(borde(x) && x.s < 90)); for (const x of G) { x.v = pal(x.t); x.duda = x.s < 85 || x.con && x.g.every(l => l.s < 85); }
+    G = G.filter(x => (x.s >= 85 ? x.alto >= lim || x.con || x.m && !x.solo : x.con || x.alto >= Math.max(lim, 17) && x.t.split(' ').some(q => jun(q).length > 3)) && !(borde(x) && x.s < 90)); for (const x of G) { x.v = pal(x.t); x.duda = x.s < 85 || !x.m && (x.v.length < 2 || x.v.every(q => VAGAS.test(q))) && !x.t.split(' ').some(q => GEN.has(jun(q)) && !/ROLLINO|PISTACCHIO/.test(q)) || x.con && x.g.every(l => l.s < 85); }
     // etiqueta de precio: el envase está encima. Su nombre es el bueno si se lee bien
     for (const e of E) { const c = G.filter(x => e.y - x.y > 0 && e.y - x.y - x.h / 2 < 360 && Math.abs(e.x - x.x) < 130), ig = c.map(x => [e.p.filter(q => x.v.some(v => parec(q, v))).length, x]).sort((a, b) => b[0] - a[0] || Math.abs(e.x - a[1].x) - Math.abs(e.x - b[1].x))[0], n = e.t.toUpperCase().trim();
       if (ig && ig[0]) { if (e.s >= 90 || ig[1].duda) Object.assign(ig[1], { t: n, v: e.p, duda: false }); } else if (e.s >= 88) { const r = c.filter(x => x.duda && Math.abs(e.x - x.x) < 60)[0]; if (r) Object.assign(r, { t: n, v: e.p, duda: false }); else G.push({ t: n, v: e.p, s: e.s, alto: 20, x: e.x, y: e.y, w: e.w, h: e.h * 1.5, ls: [e] }); } }
@@ -98,6 +99,6 @@ const Estante = (() => {
   }
   // un mueble puede necesitar varias fotos: valen todas las del mismo rato que la última
   const actuales = s => { const F = Fotos.mueble(s); return F.filter(f => (F[0].d || F[0].s) - (f.d || f.s) < 432e5); };
-  return { leida: f => /^v3(\||$)/.test(f.w || ''), busca, ordena, puestos, apunta, donde, actuales, escribe, lee, mira, olvida() { cache = new Map(); } };
+  return { leida: f => /^v4(\||$)/.test(f.w || ''), busca, ordena, puestos, apunta, donde, actuales, escribe, lee, mira, olvida() { cache = new Map(); } };
 })();
 if (typeof module !== 'undefined') module.exports = Estante;

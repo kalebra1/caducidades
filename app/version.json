@@ -1,17 +1,17 @@
 {
  "app": "caducidades",
- "v": 31,
- "nombre": "0.008 beta",
+ "v": 32,
+ "nombre": "0.009 beta",
  "cambios": [
-  "Reconoce mejor los productos de la foto, ajustado con una foto real de la tienda.",
-  "Lee también las etiquetas de precio y los ordena balda a balda."
+  "Al tocar un mueble sale la lista de sus productos: quitar con la X, corregir y añadir.",
+  "Botón para borrar una foto que ha salido mal."
  ],
  "f": {
   "albaran.js": "fe74a6cdd7348e7626ac4d9168c01671c9526caa7468be4e3ef331a3be975267",
-  "app.js": "5ae2a653ad282ce1e01d48b16c3777d50aa9baf00bef95c7a3ea7ab5876d8fe5",
-  "datos.js": "1c531514b45befb61d31f18fceff28548f6ca35cb35349a6b8ecaffc6ac71831",
-  "estante.js": "3ba12f3e906e54143c3c764c7fbd6187190b1f45874856cc2ca7237c35157239",
-  "estilo.css": "c8a03479f19925474c6fb2712cec48c5dfc7b7b3c94ef71816928ea0321f26de",
+  "app.js": "772422fc5cfee6456aa03062f9224df12fcc71e172eab8596ce264a629c73444",
+  "datos.js": "1791f754b7212b01e1e14b08ce545c0a507b0414786ce4956e7732badccc4b54",
+  "estante.js": "cf4c5eefebdfac34b44357d475b48f12c0ee0f1cadf1b87392ff6312ca58163a",
+  "estilo.css": "c28d4e68166c822c34064b82d875293d871b5911797dc7ef77a7c2f194f49ac5",
   "fonts/b500.woff2": "2bb52fb4fc06f72bb4207d0ef3961530ae27fb9cddbda5581d70b14ba44e3d4e",
   "fonts/b600.woff2": "87bea23eaaaeb69ed2a687734cdb54e8dd37f9abd02b19501d744a20e154e77a",
   "fonts/b700.woff2": "988f33884418f5bf58b16429866b8aa53e1327c2cdfac43a09a00c86e1a3a133",
