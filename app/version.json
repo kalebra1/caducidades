@@ -1,17 +1,17 @@
 {
  "app": "caducidades",
- "v": 32,
- "nombre": "0.009 beta",
+ "v": 33,
+ "nombre": "0.010 beta",
  "cambios": [
-  "Al tocar un mueble sale la lista de sus productos: quitar con la X, corregir y añadir.",
-  "Botón para borrar una foto que ha salido mal."
+  "Marca con el dedo en la foto los productos que falten y la app los lee de cerca.",
+  "Lista en cada mueble para quitar, corregir y añadir. Botón para borrar una foto."
  ],
  "f": {
   "albaran.js": "fe74a6cdd7348e7626ac4d9168c01671c9526caa7468be4e3ef331a3be975267",
-  "app.js": "772422fc5cfee6456aa03062f9224df12fcc71e172eab8596ce264a629c73444",
+  "app.js": "04493e929c1ea0e8a003c09af49ee0f8c1fe65af25142031c03d64d67e8a276f",
   "datos.js": "1791f754b7212b01e1e14b08ce545c0a507b0414786ce4956e7732badccc4b54",
-  "estante.js": "cf4c5eefebdfac34b44357d475b48f12c0ee0f1cadf1b87392ff6312ca58163a",
-  "estilo.css": "c28d4e68166c822c34064b82d875293d871b5911797dc7ef77a7c2f194f49ac5",
+  "estante.js": "2fc2a73a2f64a7ed688b61f92b8b6b24599bb181743d322a3df9126c894d6a71",
+  "estilo.css": "05059f358a019d29ad91519e8d432bd8aabb7729b1fdf67ebfba74ba918be78a",
   "fonts/b500.woff2": "2bb52fb4fc06f72bb4207d0ef3961530ae27fb9cddbda5581d70b14ba44e3d4e",
   "fonts/b600.woff2": "87bea23eaaaeb69ed2a687734cdb54e8dd37f9abd02b19501d744a20e154e77a",
   "fonts/b700.woff2": "988f33884418f5bf58b16429866b8aa53e1327c2cdfac43a09a00c86e1a3a133",

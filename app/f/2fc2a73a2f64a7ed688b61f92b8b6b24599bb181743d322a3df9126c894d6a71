@@ -88,8 +88,15 @@ const Estante = (() => {
     return ordena(o, w).slice(0, 60);
   }
   // lo guardado con la foto: «NOMBRE@x,y,ancho,alto|…»; sin sitio en la foto, solo el nombre
-  const puestos = p => (p || '').split('|').filter(Boolean).map(z => { const m = z.match(/^(.*)@(-?\d+),(-?\d+),(\d+),(\d+)$/); return m ? { n: m[1], x: +m[2], y: +m[3], w: +m[4], h: +m[5] } : { n: z }; });
-  const apunta = l => l.map(x => x.n.replace(/[|@]/g, ' ').trim() + (x.x == null ? '' : '@' + [x.x, x.y, x.w, x.h].map(Math.round).join())).join('|');
+  const puestos = p => (p || '').split('|').filter(Boolean).map(z => { const m = z.match(/^(.*)@(-?\d+),(-?\d+),(\d+),(\d+)(,1)?$/); return m ? { n: m[1], x: +m[2], y: +m[3], w: +m[4], h: +m[5], ...(m[6] || +m[4] === 60 && +m[5] === 40 ? { m: 1 } : {}) } : { n: z, m: 1 }; }); // m: puesto a mano · «?»: marcado sin saber qué es
+  const apunta = l => l.map(x => x.n.replace(/[|@]/g, ' ').trim() + (x.x == null ? '' : '@' + [x.x, x.y, x.w, x.h].map(Math.round).join() + (x.m ? ',1' : ''))).join('|');
+  /** Lo que hay dentro de un recuadro hecho a mano: es un solo producto. */
+  function deCaja(w, nombres, alias) {
+    const T = lee(w), L = T.filter(l => l.s >= 55 && l.t !== '?' && l.p.length), e = L.filter(l => l.e && l.s >= 85)[0]; let b = null; for (const n of nombres) { const r = mira(n, L.map(l => ({ ...l, x: 0, y: 0 }))); if (r.v === 2 && (!b || r.k > b.k)) b = { n, k: r.k }; }
+    if (b) return { n: b.n }; const g = T.filter(l => !l.e && l.t !== '?' && l.s >= 55 && (l.p.length || marca(l.t) || l.j === 'SIN')); if (e && !g.length) return { n: e.t.toUpperCase() }; if (!g.length) return { duda: true, t: '', ops: [] };
+    const r = nombra(g), v = pal(r.t), k = v.slice().sort().join(' '), ops = nombres.filter(n => { const q = pal(n)[0]; return q && q.length > 3 && v.some(x => igual(q, x)); }).slice(0, 8); if (k && alias && alias[k]) return { n: alias[k], k };
+    return r.t.length < 3 || r.s < 80 || r.solo || !r.m && v.length < 2 && r.s < 95 ? { duda: true, t: r.t, ops, k: k || null } : { n: r.t, k };
+  }
   let cache = new Map();
   /** Muebles en cuyas últimas fotos se ve ese producto. */
   function donde(n) {
@@ -99,6 +106,6 @@ const Estante = (() => {
   }
   // un mueble puede necesitar varias fotos: valen todas las del mismo rato que la última
   const actuales = s => { const F = Fotos.mueble(s); return F.filter(f => (F[0].d || F[0].s) - (f.d || f.s) < 432e5); };
-  return { leida: f => /^v4(\||$)/.test(f.w || ''), busca, ordena, puestos, apunta, donde, actuales, escribe, lee, mira, olvida() { cache = new Map(); } };
+  return { leida: f => /^v4(\||$)/.test(f.w || ''), busca, deCaja, ordena, puestos, apunta, donde, actuales, escribe, lee, mira, olvida() { cache = new Map(); } };
 })();
 if (typeof module !== 'undefined') module.exports = Estante;
