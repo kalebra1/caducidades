@@ -1,0 +1,63 @@
+// Busca los productos en la foto de un mueble, con lo que se lee en envases y etiquetas de precio.
+// Lo leído va con la foto (w: «texto@x,y,alto|…» en milésimas del ancho), así que sirve también para lo que llegue en pedidos futuros.
+const Estante = (() => {
+  const pl = t => (t || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’´`]/g, '');
+  const VACIAS = new Set('LATA BOTELLA BOTELLIN BTL BTE BOTE PET PACK PACKS BOLSA CAJA TARRO BRIK VIDRIO SOBRE UDS UNID UNIDADES UND UNT GRS GRAMOS SABOR CON SIN DEL LOS LAS POR PARA THE AND NUEVO NUEVA NEW OFERTA PRECIO EUROS EURO KILO LITRO IVA INCLUIDO REPSOL PVP CON MAS SUPER MINI MAXI GRANDE FAMILIAR UNIDAD PROMOCION AHORRO PESO NETO KCAL'.split(' '));
+  const pal = t => pl(t).replace(/\d+([.,]\d+)?\s?(GRS?|G|ML|CL|KG|L|U|UDS?|X\d*)\b\.?/g, ' ').split(/[^A-Z0-9Ñ]+/).filter(w => w.length > 2 && !/^\d+$/.test(w) && !VACIAS.has(w));
+  function dist(a, b, m) { if (Math.abs(a.length - b.length) > m) return 9; let p = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const q = [i]; let mi = i; for (let j = 1; j <= b.length; j++) { q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); if (q[j] < mi) mi = q[j]; } if (mi > m) return 9; p = q; } return p[b.length]; }
+  const igual = (a, b) => a === b || Math.min(a.length, b.length) > 3 && (a.startsWith(b) || b.startsWith(a)) || a.length > 4 && dist(a, b, a.length > 7 ? 2 : 1) <= (a.length > 7 ? 2 : 1);
+  // cada texto: qué pone, centro, alto, ancho y seguridad de la lectura (0 a 99)
+  const lee = w => (w || '').split('|').map(z => { const m = z.match(/^(.*)@(\d+),(\d+),(\d+)(?:,(\d+),(\d+))?$/); if (!m) return null; return { t: m[1], x: +m[2], y: +m[3], h: +m[4], w: +(m[5] || m[4] * m[1].length * .5), s: +(m[6] || 90), p: pal(m[1]), j: pl(m[1]).replace(/[^A-Z0-9Ñ]/g, '') }; }).filter(Boolean);
+  const escribe = r => { const e = v => Math.max(1, Math.round(v / r.ancho * 1000)); return r.lineas.filter(l => l.t === '?' || /[A-Za-zÀ-ÿ]{2}/.test(l.t)).map(l => `${l.t.replace(/[|@]/g, ' ').slice(0, 60)}@${e(l.x)},${e(l.y)},${e(l.h)},${e(l.w)},${Math.min(99, Math.round(l.s * 100))}`).slice(0, 260).join('|'); };
+  const toca = (q, l) => l.p.some(v => igual(q, v)) || q.length > 4 && l.j.includes(q);
+  // 2: está · 1: se ve la marca, pero no cuál es · 0: no
+  function mira(n, L) {
+    const T = [...new Set(pal(n))]; if (!T.length) return { v: 0 }; let b = { v: 0, k: 0 };
+    for (const a of L) {
+      if (!T.some(q => toca(q, a))) continue; const R = Math.max(70, a.h * 7), C = L.filter(l => Math.abs(l.x - a.x) < R && Math.abs(l.y - a.y) < R), si = T.filter(q => C.some(l => toca(q, l))), k = si.length;
+      const v = k === T.length && (k > 1 || T[0].length > 3) || k > 1 && k / T.length >= .5 ? 2 : si.includes(T[0]) && T[0].length > 3 ? 1 : 0;
+      if (v > b.v || v === b.v && k > b.k) b = { v, k, a, m: T[0], ls: C.filter(l => si.some(q => toca(q, l))) };
+    }
+    return b;
+  }
+  const marco = g => { const a = Math.min(...g.map(l => l.x - l.w / 2)), b = Math.max(...g.map(l => l.x + l.w / 2)), c = Math.min(...g.map(l => l.y - l.h / 2)), d = Math.max(...g.map(l => l.y + l.h / 2)); return { x: (a + b) / 2, y: (c + d) / 2, w: b - a, h: d - c }; };
+  // En el orden en que se ven: balda a balda de arriba abajo, y cada una de izquierda a derecha
+  function ordena(l) { const o = l.slice().sort((a, b) => a.y - b.y), r = []; let f = null; for (const x of o) { if (!f || x.y - f.y > 90) r.push(f = { y: x.y, l: [] }); f.l.push(x); } return r.flatMap(f => f.l.sort((a, b) => a.x - b.x)); }
+  /** Productos de una foto: { n, x, y, w, h, k } y, si no se sabe cuál es, { duda, t: lo que se lee, ops: posibles } */
+  function busca(w, nombres, alias) {
+    const T = lee(w), L = T.filter(l => l.s >= 60), S = [], D = {}, us = new Set();
+    for (const n of nombres) { const r = mira(n, L); if (r.v) r.ls.forEach(l => us.add(l)); if (r.v === 2) S.push({ n, ls: r.ls }); else if (r.v) { const d = D[r.m] = D[r.m] || { m: r.m, ls: r.ls, ops: [] }; d.ops.push(n); } }
+    // una vez por producto: si sus palabras ya salen en algo visto, no se repite
+    const X = [], ya = S.map(x => pal(x.n)), cabe = (a, b) => a.every(v => b.some(q => igual(v, q)));
+    for (const l of T.filter(l => !us.has(l) && l.p.some(q => q.length > 3)).sort((a, b) => b.h - a.h)) {
+      if (us.has(l)) continue; const g = T.filter(o => !us.has(o) && Math.abs(o.x - l.x) < l.h * 4 && Math.abs(o.y - l.y) < l.h * 3 && o.h > l.h * .3).sort((a, b) => b.h - a.h).slice(0, 3).filter((o, i, z) => z.findIndex(q => q.j === o.j) === i).sort((a, b) => a.y - b.y); g.forEach(o => us.add(o));
+      const v = [...new Set(g.flatMap(o => o.p))], k = v.slice().sort().join(' '); if (!v.some(q => /[A-Z]{4}/.test(q))) continue;
+      const t = g.map(o => o.t).join(' ').split(/\s+/).filter((q, i, z) => q && (q.length < 3 || z.findIndex(o => pl(o) === pl(q)) === i)).join(' ').replace(/( &)+$/, '');
+      if (ya.some(y => cabe(v, y) || y.length > 1 && cabe(y, v))) continue; const e = { k, v, t, ls: g, h: l.h, duda: l.s < 85 }, c = X.find(x => x.v.length === 1 && cabe(x.v, v)); ya.push(v);
+      const al = alias && alias[k]; if (al === '') continue; if (al) { S.push({ n: al, ls: g }); continue; }
+      if (c) Object.assign(c, e); else X.push(e);
+    }
+    // letreros que no se entienden y no están pegados a algo ya visto
+    const alt = X.filter(x => !x.duda).map(x => x.h).concat(S.map(x => Math.max(...x.ls.map(l => l.h)))).sort((a, b) => a - b), lim = alt.length ? alt[alt.length >> 1] * .55 : 12, N = [];
+    for (const l of T.filter(l => !us.has(l) && l.h >= lim && !/\d/.test(l.t)).sort((a, b) => b.h - a.h)) if (![...us].some(o => Math.abs(o.x - l.x) < (o.w + l.w) / 2 + 12 && Math.abs(o.y - l.y) < Math.max(o.h, l.h) * 2.5)) { us.add(l); N.push({ duda: true, t: l.t === '?' ? '' : l.t, ops: [], k: null, h: l.h, ls: [l] }); }
+    const conoc = [...S.map(x => pal(x.n)), ...X.map(x => x.v)], alto = X.filter(x => !x.duda).map(x => x.h).sort((a, b) => a - b), min = alto.length ? alto[alto.length >> 1] * .5 : 0;
+    return ordena([...S.filter((x, i) => S.findIndex(y => y.n === x.n) === i).map(x => ({ n: x.n, ...marco(x.ls) })),
+      ...Object.values(D).filter(d => !conoc.some(v => v.length > 1 && v.some(q => igual(q, d.m)))).map(d => ({ duda: true, t: d.m, ops: d.ops, k: null, ...marco(d.ls) })),
+      ...X.filter(x => !x.duda).slice(0, 40).map(x => ({ n: x.t.toUpperCase(), k: x.k, ...marco(x.ls) })), ...X.filter(x => x.duda && x.h >= min)
+        .concat(N).slice(0, 14).map(x => ({ duda: true, t: x.t, ops: [], k: x.k, ...marco(x.ls) }))]);
+  }
+  // lo guardado con la foto: «NOMBRE@x,y,ancho,alto|…»; sin sitio en la foto, solo el nombre
+  const puestos = p => (p || '').split('|').filter(Boolean).map(z => { const m = z.match(/^(.*)@(-?\d+),(-?\d+),(\d+),(\d+)$/); return m ? { n: m[1], x: +m[2], y: +m[3], w: +m[4], h: +m[5] } : { n: z }; });
+  const apunta = l => l.map(x => x.n.replace(/[|@]/g, ' ').trim() + (x.x == null ? '' : '@' + [x.x, x.y, x.w, x.h].map(Math.round).join())).join('|');
+  let cache = new Map();
+  /** Muebles en cuyas últimas fotos se ve ese producto. */
+  function donde(n) {
+    if (cache.has(n)) return cache.get(n); const r = [];
+    for (const s of Plano.sitios) for (const f of actuales(s)) { if (puestos(f.n).some(x => x.n === n)) continue; const L = puestos(f.p).flatMap((x, i) => lee(`${x.n}@${i * 999},0,1`)); if (mira(n, L).v === 2 || mira(n, lee(f.w).filter(l => l.s >= 60)).v === 2) { r.push(s); break; } }
+    const v = r.length ? r : null; cache.set(n, v); return v;
+  }
+  // un mueble puede necesitar varias fotos: valen todas las del mismo rato que la última
+  const actuales = s => { const F = Fotos.mueble(s); return F.filter(f => (F[0].d || F[0].s) - (f.d || f.s) < 432e5); };
+  return { leida: f => f.w != null && (f.w === '' || /@\d+,\d+,\d+,\d+,\d+$/.test(f.w.split('|')[0])), busca, ordena, puestos, apunta, donde, actuales, escribe, lee, mira, olvida() { cache = new Map(); } };
+})();
+if (typeof module !== 'undefined') module.exports = Estante;

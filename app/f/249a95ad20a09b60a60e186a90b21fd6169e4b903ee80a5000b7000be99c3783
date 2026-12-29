@@ -136,8 +136,13 @@ async function zona(img) { const l = []; for (const c of await detecta(img, Math
 
 // Foto de un mueble: sin girar ni ordenar, los textos más grandes primero
 async function estante(img, aviso) {
-  const C = (await detecta(img, 2560)).filter(c => c.w > c.h * .8 && c.h > img.width * .004).sort((a, b) => b.w * b.h - a.w * a.h).slice(0, 220), l = []; aviso(.2);
-  for (let i = 0; i < C.length; i++) { const c = C[i], r = await lee(img, c, false); if (r.t.length > 2 && r.s > .55) l.push({ t: r.t, s: r.s, x: c.cx, y: c.cy, w: c.w, h: c.h }); if (i % 6 === 0) aviso(.2 + .8 * i / C.length); }
+  const C = (await detecta(img, 2560)).filter(c => Math.min(c.w, c.h) > img.width * .004).sort((a, b) => b.w * b.h - a.w * a.h).slice(0, 220), l = []; aviso(.2);
+  for (let i = 0; i < C.length; i++) {
+    const c = C[i], pie = c.h > c.w * 1.4, m = Math.min(c.w, c.h); let r;
+    if (pie) { const v = { cx: c.cx, cy: c.cy, w: c.h, h: c.w, a: c.a + Math.PI / 2 }, x = await lee(img, v, false), y = await lee(img, v, true); r = x.s > y.s ? x : y; } else r = await lee(img, c, false); // nombre escrito en vertical
+    const mal = r.s <= .45 || r.t.length < 3; if (!mal || m > img.width * .012 && Math.max(c.w, c.h) > m * 1.5 && !/\d/.test(r.t)) l.push({ t: mal ? '?' : r.t, s: mal ? 0 : r.s, x: c.cx, y: c.cy, w: c.w, h: c.h });
+    if (i % 6 === 0) aviso(.2 + .8 * i / C.length);
+  }
   return { lineas: l, ancho: img.width, alto: img.height };
 }
 
