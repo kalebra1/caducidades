@@ -1,10 +1,9 @@
 {
  "app": "caducidades",
- "v": 23,
- "nombre": "2.3",
+ "v": 24,
+ "nombre": "0.001 beta",
  "cambios": [
-  "La fecha se puede escribir: pones 210227 y sale 21/02/27. El calendario sigue al lado.",
-  "Debajo te dice la fecha entera, y avisa si no existe o ya ha pasado."
+  "La app está en pruebas: las versiones se numeran 0.001, 0.002… La 1.0 será cuando se dé por terminada."
  ],
  "f": {
   "albaran.js": "fe74a6cdd7348e7626ac4d9168c01671c9526caa7468be4e3ef331a3be975267",
