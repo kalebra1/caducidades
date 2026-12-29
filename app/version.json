@@ -1,25 +1,25 @@
 {
  "app": "caducidades",
- "v": 38,
- "nombre": "0.015 beta",
+ "v": 39,
+ "nombre": "0.016 beta",
  "cambios": [
-  "Busca en internet el nombre completo del producto, con su foto, para elegirlo con un toque.",
-  "También puede buscar la foto con Google. Al terminar la descarga, Android te pedirá pulsar «Instalar»."
+  "Cada producto que señales se busca solo en internet: se pone su foto y su nombre completo, esté o no en el albarán.",
+  "También completa solas las fotos que ya tenías. Al terminar la descarga, Android te pedirá pulsar «Instalar»."
  ],
  "f": {
   "albaran.js": "fe74a6cdd7348e7626ac4d9168c01671c9526caa7468be4e3ef331a3be975267",
-  "app.js": "b090b80cbbd8f9e0865b6374e1c473561d0adb249c299c9315389d147bf4e725",
+  "app.js": "9f92141d087808310aad2e5b91f74f0ec5598e5d189370a6333f83a3e14d4577",
   "datos.js": "1791f754b7212b01e1e14b08ce545c0a507b0414786ce4956e7732badccc4b54",
   "estante.js": "c7533708c8bf404d03598bd5f22a2bd664a5ebb2356eea133438498bf0f2f6cc",
-  "estilo.css": "5fcddd1857c1647ee372970c03522b54c15186388ad809fc2ef41c5ddd1fea9b",
+  "estilo.css": "086f67d661f0cddc7311552ebe3010c25b4ccbae5ce290800796824a57756614",
   "fonts/b500.woff2": "2bb52fb4fc06f72bb4207d0ef3961530ae27fb9cddbda5581d70b14ba44e3d4e",
   "fonts/b600.woff2": "87bea23eaaaeb69ed2a687734cdb54e8dd37f9abd02b19501d744a20e154e77a",
   "fonts/b700.woff2": "988f33884418f5bf58b16429866b8aa53e1327c2cdfac43a09a00c86e1a3a133",
   "fonts/c700.woff2": "86e035b00784f53b78bf6caa24bf8b495dbaee9e1e30ca93ece67544296b297f",
-  "fotos.js": "deb1c3c1363c7ccf7548f5de655274bd2ad54360adfb2befb4d5724d056bd9af",
+  "fotos.js": "46b5b6fabba5a2fc86043bc1800ae33cde134c2bec3e3452201ef45a53d68fcf",
   "gente.js": "0a98f3ed17caace0c26f6ff13b16c974d9fadc25f4455c6b4390c85f16574b17",
   "index.html": "e681e85225ce51359d87fab6543dc50a01cb6f821e181b01dd5afff179f2625a",
-  "internet.js": "a8902903ab228987f6d31d4006ff46a81925094505ad009b3eb6ce4aaf65bc8e",
+  "internet.js": "ac9130760d0792c573ccf3189b4a9b3b4195462b8e51cf6abadbf36f87b6dc43",
   "lector.js": "cbeeffc2f20d593d02ec5f8a25e9b6e0ed513be2667dd5044aef7c8f488a1c2b",
   "ocr/chars.json": "7ab13ca9a06aecf16434e4913540ffd3ce18732517742d73891b252082cb9186",
   "ocr/det.onnx": "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f",
@@ -31,8 +31,8 @@
   "pdf.js": "d735c78c86732d53efc34ca96a6745915dbefab07a2514ecb79576bd1548d239",
   "plano.js": "0ac0ba1bc3ac00053e45fa78de7ae88357870c356bf595142ccd38817b07eb75"
  },
- "base": 38,
+ "base": 39,
  "apk": {
-  "h": "69a591d7d57303ac9495ed4a7e57e2e6ee554191d3442d62e9a6a7adf9615c93"
+  "h": "64a2c8489cc51c326344c16c592800baec93cb38f7d6d44914e01a01256a600c"
  }
 }
