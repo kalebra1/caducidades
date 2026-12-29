@@ -1,0 +1,46 @@
+// Fotos de los muebles y de los albaranes, con quién las ha subido. Se guardan en el móvil y, si hay lista de todos, se comparten.
+// t: 'm' mueble (m: cuál) · 'p' pedido guardado (k: productos) · 'a' hoja de un pedido (o: qué pedido)
+const Fotos = (() => {
+  let M = {}, hasta = Datos.lee('hastaF', 0), avisa = () => { }, curso = null;
+  const HACE = 60 * 864e5, POR = 4, id = () => 'f' + Gente.azar(14).toLowerCase();
+  const db = new Promise((si, no) => { const r = indexedDB.open('fotos', 1); r.onupgradeneeded = () => { r.result.createObjectStore('meta', { keyPath: 'id' }); r.result.createObjectStore('img'); }; r.onsuccess = () => si(r.result); r.onerror = () => no(r.error); }); db.catch(() => { });
+  const haz = async (s, modo, f) => { const t = (await db).transaction(s, modo), q = f(t); return new Promise((si, no) => { t.oncomplete = () => si(q && q.result); t.onerror = t.onabort = () => no(t.error || Error('sin sitio')); }); };
+  const lista = haz('meta', 'readonly', t => t.objectStore('meta').getAll()).then(l => { for (const x of l || []) M[x.id] = x; avisa(); }).catch(() => { });
+  const pon = (x, b) => { M[x.id] = x; return haz(['meta', 'img'], 'readwrite', t => { t.objectStore('meta').put(x); if (b) t.objectStore('img').put(b, x.id); if (x.b) t.objectStore('img').delete(x.id); }); };
+  const vivas = f => Object.values(M).filter(x => !x.b && f(x)).sort((a, b) => b.s - a.s);
+  const mia = x => !Gente.yo || Gente.yo.dueno || x.u === Gente.yo.uid || !x.u;
+  async function achica(b, max, q) {
+    const m = await createImageBitmap(b), k = Math.min(1, max / Math.max(m.width, m.height)), c = document.createElement('canvas'); c.width = Math.round(m.width * k); c.height = Math.round(m.height * k);
+    c.getContext('2d').drawImage(m, 0, 0, c.width, c.height); m.close(); return new Promise((si, no) => c.toBlob(r => r ? si(r) : no(Error('foto')), 'image/jpeg', q));
+  }
+  const a64 = b => new Promise((si, no) => { const r = new FileReader(); r.onload = () => si(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(b); });
+  const de64 = t => new Blob([Uint8Array.from(atob(t), c => c.charCodeAt(0))], { type: 'image/jpeg' });
+  const local = i => haz('img', 'readonly', t => t.objectStore('img').get(i));
+  async function anade(d, blob) { await lista; const x = { id: d.id || id(), ...d, u: Gente.yo ? Gente.yo.uid : null, s: Date.now(), sube: true }; await pon(x, blob); limpia(); sincroniza(); return x.id; }
+  async function borra(i) { const x = M[i]; if (!x || x.b) return; await pon({ ...x, b: true, sube: !!Gente.yo }); sincroniza(); }
+  // de cada mueble quedan las 4 últimas, y de los pedidos lo de 60 días. Entre todos, limpia el encargado
+  function limpia() {
+    if (Gente.yo && !Gente.yo.dueno) return; const n = {};
+    for (const x of vivas(() => true)) if (x.t === 'm' ? (n[x.m] = (n[x.m] || 0) + 1) > POR : x.s < Date.now() - HACE) borra(x.id);
+  }
+  function sincroniza() { if (!Gente.yo) return Promise.resolve(); if (curso) { curso.otra = true; return curso; } const p = curso = vuelta().catch(() => { }).finally(() => { curso = null; if (p.otra) sincroniza(); }); return p; }
+  async function vuelta() {
+    await lista; const c = Gente.clave;
+    for (const x of Object.values(M).filter(x => x.sube).sort((a, b) => a.s - b.s)) {
+      const r = { t: x.t, u: x.u || Gente.yo.uid, s: Gente.HORA }; for (const k of ['m', 'o', 'k', 'h']) if (x[k] != null) r[k] = x[k]; if (x.b) r.b = true;
+      const d = { [`fotos/${c}/${x.id}`]: r }; if (x.b) d[`imagen/${c}/${x.id}`] = null; else if (x.t !== 'p') { const b = await local(x.id); if (b) d[`imagen/${c}/${x.id}`] = await a64(b); }
+      try { await Gente.junto(d); } catch (e) { if (e.cod !== 401 || Gente.estado !== 'ok') throw e; }
+      if (Gente.clave !== c) return; await pon({ ...M[x.id], u: r.u, sube: !!M[x.id].b !== !!x.b });
+    }
+    const n = await Gente.bd('fotos/' + c, {}, `&orderBy="s"&startAt=${hasta}`); if (Gente.clave !== c) return; let cam = false;
+    for (const [i, x] of Object.entries(n || {})) { if (x.s > hasta) hasta = x.s; Gente.conoce(x.u); const a = M[i]; if (a && a.sube || a && !!a.b === !!x.b && a.s === x.s) continue; await pon({ id: i, ...x }); cam = true; }
+    Datos.pon('hastaF', hasta); if (cam) { limpia(); avisa(); }
+  }
+  return {
+    lista, achica, anade, borra, sincroniza, mia, vivas, escucha(f) { avisa = f; }, get pendientes() { return Object.values(M).filter(x => x.sube).length; },
+    mueble: s => vivas(x => x.t === 'm' && x.m === s), hojas: o => vivas(x => x.t === 'a' && x.o === o).reverse(), nuevoId: id,
+    async blob(i) { let b = await local(i); if (b) return b; if (!Gente.yo) throw Error('sin foto'); const t = await Gente.bd(`imagen/${Gente.clave}/${i}`); if (!t) throw Error('sin foto'); b = de64(t); if (M[i] && !M[i].b) pon(M[i], b).catch(() => { }); return b; },
+    /** Al entrar en la lista de otro se empieza de cero; si la lista la creo yo, se sube lo que tenía. */
+    async empieza(funda) { await lista; hasta = 0; Datos.pon('hastaF', 0); if (funda) { for (const x of vivas(() => true)) await pon({ ...x, u: null, sube: true }); } else { M = {}; await haz(['meta', 'img'], 'readwrite', t => { t.objectStore('meta').clear(); t.objectStore('img').clear(); }); } },
+  };
+})();

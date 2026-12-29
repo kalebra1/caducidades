@@ -1,21 +1,23 @@
 {
  "app": "caducidades",
- "v": 25,
- "nombre": "0.002 beta",
+ "v": 26,
+ "nombre": "0.003 beta",
  "cambios": [
-  "Lista de caducados en PDF, con fechas y ubicación, para imprimir o enviar por WhatsApp o correo.",
-  "Esta vez, al terminar la descarga, Android te pedirá pulsar «Instalar»."
+  "Fotos de cada mueble desde el mapa, para que se vea si algo ha cambiado de sitio.",
+  "Queda apuntado cada pedido guardado, con sus hojas, y se puede deshacer entero."
  ],
  "f": {
   "albaran.js": "fe74a6cdd7348e7626ac4d9168c01671c9526caa7468be4e3ef331a3be975267",
-  "app.js": "d2b8e18e6156b703c4f9bdcb396de1879cab9c4b683b5a5af55c1c6b2e30f821",
-  "datos.js": "294d010bff8f78ea75f43aadf309583339f096553fb2deb2fd2b8994b9d52cca",
-  "estilo.css": "fc0a5d6d5b905b3623a3de729093cd77e41c3405abaad384fd740627238611be",
+  "app.js": "343f1e0fc60683b2cc5eee3cab015c113288f5f75df6a2fb956ddc8733625a18",
+  "datos.js": "d8c49990a543277273be469a0fea235dd9a02067461fb0d0be1ba96521bf95ef",
+  "estilo.css": "e96138491913bed2125fbdf04f7fa15e1e871fa2f73dba6ce486154fadbefca6",
   "fonts/b500.woff2": "2bb52fb4fc06f72bb4207d0ef3961530ae27fb9cddbda5581d70b14ba44e3d4e",
   "fonts/b600.woff2": "87bea23eaaaeb69ed2a687734cdb54e8dd37f9abd02b19501d744a20e154e77a",
   "fonts/b700.woff2": "988f33884418f5bf58b16429866b8aa53e1327c2cdfac43a09a00c86e1a3a133",
   "fonts/c700.woff2": "86e035b00784f53b78bf6caa24bf8b495dbaee9e1e30ca93ece67544296b297f",
-  "index.html": "2b8051708615c3dd94d92d73f36818522a161b5cadf7bdc7eb386085363db814",
+  "fotos.js": "ea68bb98252e97df73aa9c07b4b724abace0e44db7691625903a01a4d7c65ce9",
+  "gente.js": "2d6810b2958d77a4e11f0e08c5c53a260cceadc2c3532ad26eeaae5740f81bf5",
+  "index.html": "68c6be7f26ecb2362512233c5f0d42f3302d03e4d078421807b186df0c6f0be3",
   "lector.js": "c2101fa152768f2301919da13b3a29211aec159d24c363f7fef692da667aa9fa",
   "ocr/chars.json": "7ab13ca9a06aecf16434e4913540ffd3ce18732517742d73891b252082cb9186",
   "ocr/det.onnx": "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f",
@@ -24,7 +26,7 @@
   "ocr/pdf.mjs": "522ad2c83bc8a0010e7f0cc60d0892b77c8d2bf2c9702dc12288311d94270f42",
   "ocr/pdfw.mjs": "b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31",
   "ocr/rec.onnx": "60b44c31e261965d2f5a2f6baf3a7c394b2d35cb485174f8eaa497556524569c",
-  "pdf.js": "295b98bdc2626fae1988ff6ccc3b831e36ab72ceb3a357df7d2e6e36134cea40",
+  "pdf.js": "d735c78c86732d53efc34ca96a6745915dbefab07a2514ecb79576bd1548d239",
   "plano.js": "a04c3c529e1b9edf0005b57bfaabc657988cf358747525088ffb9e7308e4db40"
  },
  "base": 25,

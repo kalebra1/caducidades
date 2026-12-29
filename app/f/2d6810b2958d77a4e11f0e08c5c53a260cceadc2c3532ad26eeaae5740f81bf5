@@ -1,0 +1,114 @@
+// Personas: cada uno entra con su nombre y su clave, y hay un encargado. Mismo sistema que en Matrículas.
+// Base privada (ver firebase/reglas.json). El código dice a qué lista se entra; la clave, quién es cada uno.
+const Gente = (() => {
+  const P = window.PRUEBA || {}, BD = P.bd || '', APP = P.app || ''; // sin base puesta, la app funciona sola en cada móvil
+  const ID = P.id || 'https://identitytoolkit.googleapis.com/v1', TK = P.tk || 'https://securetoken.googleapis.com/v1/token';
+  const RE = /[A-Z2-9]{4}(?:-[A-Z2-9]{4}){5}/, HORA = { '.sv': 'timestamp' };
+  const lee = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  const pon = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+  let clave = lee('clave', null), yo = lee('yo', null), gente = lee('gente', {}), estado = 'sin', pase = null, avisa = () => { }, alEntrar = async () => { }, alSalir = () => { }, vista = 0;
+  const azar = n => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...crypto.getRandomValues(new Uint8Array(n))].map(x => A[x % 32]).join(''); };
+  const cambiaEstado = x => { if (estado !== x) { estado = x; avisa({}); } };
+
+  /* ----- Red ----- */
+  const pide = (u, o) => fetch(u, { signal: AbortSignal.timeout(15000), ...o }).catch(() => { throw Error('Sin conexión. Prueba otra vez cuando tengas internet.'); });
+  async function cuenta(que, d) {
+    const q = await pide(`${ID}/accounts:${que}?key=${APP}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...d, returnSecureToken: true }) }), r = await q.json();
+    if (!q.ok) { const e = Error((r.error && r.error.message) || 'fallo'); e.cod = e.message.split(' ')[0]; throw e; }
+    pase = { t: r.idToken, hasta: Date.now() + (r.expiresIn - 120) * 1000 }; return { uid: r.localId, rt: r.refreshToken };
+  }
+  async function permiso(nuevo) {
+    if (!nuevo && pase && pase.hasta > Date.now()) return pase.t;
+    if (!yo) throw Error('Falta entrar con tu nombre.');
+    const q = await pide(`${TK}?key=${APP}`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(yo.rt) });
+    if (q.status === 400) { yo = null; pon('yo', null); cambiaEstado('sinyo'); throw Error('Tienes que entrar otra vez con tu nombre.'); }
+    if (!q.ok) throw Error('Sin conexión.');
+    const r = await q.json(); pase = { t: r.id_token, hasta: Date.now() + (r.expires_in - 120) * 1000 };
+    if (r.refresh_token !== yo.rt) { yo.rt = r.refresh_token; pon('yo', yo); }
+    return pase.t;
+  }
+  async function bd(ruta, o, mas = '') {
+    const q = await pide(`${BD}/${ruta}.json?auth=${await permiso()}${mas}`, o);
+    if (q.status === 401 || q.status === 403) { const e = Error('No tienes permiso para esto.'); e.cod = 401; throw e; }
+    if (!q.ok) throw Error('Ha fallado. Prueba otra vez.'); return q.json();
+  }
+  const junto = d => bd('', { method: 'PATCH', body: JSON.stringify(d) }); // todo o nada
+  const abierto = async ruta => { const q = await pide(`${BD}/${ruta}.json`); if (!q.ok) throw Error('Ha fallado. Prueba otra vez.'); return q.json(); };
+
+  let pidiendo = null;
+  function traeGente() {
+    return pidiendo = pidiendo || (async () => {
+      const antes = new Set(lee('vistos', [])), g = await bd('gente/' + clave) || {}, i = await abierto('info/' + clave) || {};
+      gente = g; pon('gente', g); yo.dueno = i.dueno === yo.uid; yo.cerrada = !!i.cerrada; pon('yo', yo);
+      const nuevos = Object.keys(g).filter(u => !antes.has(u) && u !== yo.uid); pon('vistos', Object.keys(g));
+      avisa({ nuevos: yo.dueno && antes.size ? nuevos.map(u => g[u].n) : [] });
+    })().finally(() => { pidiendo = null; });
+  }
+
+
+  let raros = new Set(); // alguien que aún no conozco: se pregunta una vez quién es
+  const conoce = u => { if (u && yo && !gente[u] && !raros.has(u)) { raros.add(u); setTimeout(() => traeGente().catch(() => raros.delete(u)), 300); } };
+  /** Lo llama la lista después de cada intento de hablar con la base. */
+  async function va(e) {
+    if (!e) { cambiaEstado('ok'); if (Date.now() - vista > 60000) { vista = Date.now(); traeGente().catch(() => { }); } return; }
+    if (!yo) return; if (e.cod === 401) { // ¿es la red o es que ya no me dejan entrar?
+      try { await permiso(true); await bd('gente/' + clave + '/' + yo.uid); } catch (x) { if (x.cod === 401) return cambiaEstado('fuera'); }
+    }
+    if (yo) cambiaEstado('sin');
+  }
+
+  /* ----- Personas ----- */
+  const corto = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  async function correo(c, s, r) { // cada persona es una cuenta; el «correo» es inventado y no recibe nada
+    const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c)))].slice(0, 6).map(x => x.toString(16).padStart(2, '0')).join('');
+    return `${s}.${r}.${h}@caducidades.invalid`;
+  }
+  async function dentro(c, u, n, dueno, funda) {
+    clave = c; yo = { ...u, n, dueno }; estado = 'sin'; vista = 0; pon('clave', c); pon('yo', yo); await alEntrar(funda); avisa({});
+  }
+  const pruebaNombre = n => { const s = corto(n); if (s.length < 2) throw Error('Escribe tu nombre.'); return s; };
+
+  return {
+    HORA, azar, bd, junto, va, conoce, get hay() { return !!BD; }, get clave() { return clave; }, get estado() { return estado; }, get yo() { return yo; }, get gente() { return gente; },
+    quien: u => u ? yo && u === yo.uid ? yo.n : gente[u] ? gente[u].n : '' : '',
+    codigo: t => ((t || '').toUpperCase().match(RE) || [])[0] || null,
+    escucha(f, e, s) { avisa = f; alEntrar = e; alSalir = s; }, info: c => abierto('info/' + c),
+    /** ¿Ese nombre ya está cogido en la lista? */
+    async nombre(c, n) { const d = await abierto(`nombres/${c}/${pruebaNombre(n)}`); return { cogido: !!(d && d.u), r: (d && d.r) || 1 }; },
+    async entra(c, n, k, info) {
+      const s = pruebaNombre(n), d = await abierto(`nombres/${c}/${s}`), r = (d && d.r) || 1, email = await correo(c, s, r); let u;
+      if (k.length < 6) throw Error('La clave tiene que tener al menos 6 letras o números.');
+      if (d && d.u) {
+        try { u = await cuenta('signInWithPassword', { email, password: k }); } catch (e) { throw e.cod ? Error(e.cod === 'TOO_MANY_ATTEMPTS_TRY_LATER' ? 'Demasiados intentos. Espera unos minutos.' : 'Esa no es la clave.') : e; }
+        const q = await pide(`${BD}/gente/${c}/${u.uid}.json?auth=${pase.t}`); if (!q.ok) throw Error('Ahora no tienes acceso. Habla con ' + (info.n || 'el encargado') + '.');
+        const g = await q.json(); return dentro(c, u, (g && g.n) || n, info.dueno === u.uid);
+      }
+      try { u = await cuenta('signUp', { email, password: k }); } catch (e) {
+        if (e.cod !== 'EMAIL_EXISTS') throw e.cod ? Error('No se ha podido crear tu usuario. Prueba otra vez.') : e;
+        try { u = await cuenta('signInWithPassword', { email, password: k }); } catch (x) { throw x.cod ? Error('Ese nombre ya está empezado con otra clave. Añade tu apellido.') : x; }
+      }
+      try { await junto({ [`nombres/${c}/${s}`]: { u: u.uid, r }, [`gente/${c}/${u.uid}`]: { n: n.trim(), s, d: HORA } }); }
+      catch (e) { throw e.cod === 401 ? Error('Ahora mismo no entra gente nueva. Habla con ' + (info.n || 'el encargado') + '.') : e; }
+      return dentro(c, u, n.trim(), false);
+    },
+    /** El encargado entra sin clave: la app le crea una por dentro. La base solo deja crear una lista, la primera. */
+    async funda(n) {
+      const s = pruebaNombre(n), k = lee('fundando', null) || { c: azar(24).match(/.{4}/g).join('-'), k: azar(24) }; pon('fundando', k);
+      const email = await correo(k.c, s, 1); let u;
+      try { u = await cuenta('signUp', { email, password: k.k }); } catch (e) { if (e.cod !== 'EMAIL_EXISTS') throw e.cod ? Error('No se ha podido crear. Prueba otra vez.') : e; u = await cuenta('signInWithPassword', { email, password: k.k }).catch(() => { throw Error('Prueba con otro nombre.'); }); }
+      try { await junto({ ['info/' + k.c]: { dueno: u.uid, n: n.trim() }, [`nombres/${k.c}/${s}`]: { u: u.uid, r: 1 }, [`gente/${k.c}/${u.uid}`]: { n: n.trim(), s, d: HORA } }); }
+      catch (e) { throw e.cod === 401 ? Error('La lista ya tiene encargado. Pídele que te invite.') : e; }
+      pon('fundando', null); return dentro(k.c, u, n.trim(), true, true);
+    },
+    sal() { clave = null; yo = null; pase = null; gente = {}; for (const k of ['clave', 'yo', 'gente', 'vistos']) pon(k, null); estado = 'sin'; alSalir(); avisa({}); },
+
+    /* ----- Solo el encargado (lo comprueba la base, no solo la app) ----- */
+    traeGente,
+    async quita(u, si) { await bd(`gente/${clave}/${u}/b`, si ? { method: 'PUT', body: 'true' } : { method: 'DELETE' }); await traeGente(); },
+    async perdida(u) { // se le borra la clave: al volver a entrar con su nombre, elige otra
+      const g = gente[u], d = await abierto(`nombres/${clave}/${g.s}`); await junto({ [`nombres/${clave}/${g.s}`]: { r: ((d && d.r) || 1) + 1 }, [`gente/${clave}/${u}/b`]: true, [`gente/${clave}/${u}/x`]: true }); await traeGente();
+    },
+    async cerrada(si) { await bd(`info/${clave}`, { method: 'PATCH', body: JSON.stringify({ cerrada: si ? true : null }) }); await traeGente(); },
+    async miClave(k) { if (k.length < 6) throw Error('Pon al menos 6 letras o números.'); const u = await cuenta('update', { idToken: await permiso(), password: k }).catch(e => { throw e.cod ? Error('No se ha podido poner. Prueba otra vez.') : e; }); yo.rt = u.rt || yo.rt; pon('yo', yo); }
+  };
+})();
