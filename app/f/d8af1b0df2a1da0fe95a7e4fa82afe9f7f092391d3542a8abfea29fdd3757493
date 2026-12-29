@@ -423,7 +423,7 @@ async function comparte(m) {
   if (window.Android) return Android.comparte(m);
   try { if (navigator.share) return await navigator.share({ text: m }); await navigator.clipboard.writeText(m); tosta('Copiado. Pégalo en un mensaje.'); } catch (e) { if (e.name !== 'AbortError') tosta('No se ha podido compartir'); }
 }
-/* ---------- personas: cada uno con su nombre y su clave, y un encargado ---------- */
+/* ---------- personas: cada uno con su nombre y su clave, y uno que lleva la lista ---------- */
 const INSTALA = 'https://github.com/kalebra1/caducidades/raw/main/app/Caducidades.apk';
 async function prueba(b, fallo, f) { // botón ocupado mientras habla con la base, y el fallo a la vista
   const t = b.textContent; b.disabled = true; b.textContent = 'Un momento…'; if (fallo) fallo.hidden = true;
@@ -447,11 +447,11 @@ async function empieza() {
     const c = Gente.codigo(a.value); if (!c) throw Error('Ahí no veo ningún código. Copia el mensaje entero y pégalo.');
     const i = await Gente.info(c); if (!i) throw Error('Ese código no es de ninguna lista. Revisa que esté completo.'); pideNombre(c, i);
   }), b = bot('Seguir', 'fuerte', va); a.placeholder = 'Pega aquí el mensaje'; a.rows = 3; a.setAttribute('aria-label', 'Mensaje con el código');
-  abre(el('h2', '', '¿Te han mandado un mensaje?'), el('p', '', 'Copia entero el mensaje que te ha pasado tu compañero y pégalo aquí.' + (Datos.vivos().length ? ' La lista de este móvil se cambia por la de todos.' : '')), a, f, el('div', 'bts', bot('Ahora no', '', cierra), b), ...uno(bot('Soy el encargado y empiezo la lista', '', pideEncargado)));
+  abre(el('h2', '', '¿Te han mandado un mensaje?'), el('p', '', 'Copia entero el mensaje que te ha pasado tu compañero y pégalo aquí.' + (Datos.vivos().length ? ' La lista de este móvil se cambia por la de todos.' : '')), a, f, el('div', 'bts', bot('Ahora no', '', cierra), b), ...uno(bot('Empezar yo una lista nueva', '', pideEncargado)));
 }
 function pideEncargado() {
-  const i = campo({ placeholder: 'Tu nombre', maxLength: 30, autocapitalize: 'words' }), f = nota(), va = () => prueba(b, f, async () => { await Gente.funda(i.value); cierra(); pinta(); tosta('Listo, ' + Gente.yo.n + '. Eres el encargado de la lista.'); }), b = bot('Entrar como encargado', 'fuerte', va);
-  abre(el('h2', '', '¿Cómo te llamas?'), el('p', '', 'Serás el encargado: verás quién entra, podrás quitarle el acceso y deshacer lo que alguien suba mal. No necesitas clave.'), i, f, el('div', 'bts', bot('Volver', '', cierra), b)); envia(b, va); i.focus();
+  const i = campo({ placeholder: 'Tu nombre', maxLength: 30, autocapitalize: 'words' }), f = nota(), va = () => prueba(b, f, async () => { await Gente.funda(i.value); cierra(); pinta(); tosta('Listo, ' + Gente.yo.n + '. La lista de todos ya está en marcha.'); }), b = bot('Empezar', 'fuerte', va);
+  abre(el('h2', '', '¿Cómo te llamas?'), el('p', '', 'Tú llevarás la lista: verás quién entra, podrás quitarle el acceso y deshacer lo que alguien suba mal. Los demás te verán como un compañero más. No necesitas clave.'), i, f, el('div', 'bts', bot('Volver', '', cierra), b)); envia(b, va); i.focus();
 }
 function pideNombre(c, info) {
   const i = campo({ placeholder: 'Tu nombre', maxLength: 30, autocapitalize: 'words' }), f = nota(), va = () => prueba(b, f, async () => pideClave(c, info, i.value.trim(), (await Gente.nombre(c, i.value)).cogido)), b = bot('Seguir', 'fuerte', va);
@@ -460,19 +460,19 @@ function pideNombre(c, info) {
 function pideClave(c, info, n, cogido) {
   const i = campo({ type: 'password', placeholder: 'Clave', maxLength: 40, autocapitalize: 'none' }), f = nota(), ve = bot('Ver la clave', '', () => { i.type = i.type === 'text' ? 'password' : 'text'; ve.textContent = i.type === 'text' ? 'Ocultar la clave' : 'Ver la clave'; });
   const va = () => prueba(b, f, async () => { await Gente.entra(c, n, i.value, info); cierra(); pinta(); tosta('Hola, ' + Gente.yo.n + '. Ya tienes la lista de todos.'); }), b = bot('Entrar', 'fuerte', va);
-  const jefe = info.n || 'el encargado', perdida = () => abre(el('h2', '', 'He perdido la clave'), el('p', '', `Pídele a ${jefe} que entre en «Personas», toque tu nombre y pulse «Ha perdido la clave». Después vuelve a entrar con tu nombre y elige una nueva.`), ...uno(bot('Volver', '', () => pideNombre(c, info))));
+  const jefe = info.n || 'quien te invitó', perdida = () => abre(el('h2', '', 'He perdido la clave'), el('p', '', `Pídele a ${jefe} que entre en «Personas», toque tu nombre y pulse «Ha perdido la clave». Después vuelve a entrar con tu nombre y elige una nueva.`), ...uno(bot('Volver', '', () => pideNombre(c, info))));
   abre(el('h2', '', cogido ? 'Ya hay alguien que se llama ' + n : 'Hola, ' + n), el('p', '', cogido ? 'Si eres tú, pon tu clave. Si no, vuelve y añade tu apellido.' : 'Elige una clave solo para ti, de 6 letras o números como mínimo. Te la pedirá si cambias de móvil.'), i, f, ...uno(ve, cogido && bot('He perdido la clave', '', perdida)), el('div', 'bts', bot('Volver', '', () => pideNombre(c, info)), b)); envia(b, va); i.focus();
 }
 const invita = () => comparte('Caducidades del trabajo. No pases este mensaje a nadie de fuera.\n\n1. Instala la app (Android): ' + INSTALA + '\n2. Copia este mensaje entero.\n3. Abre la app, pulsa «Entrar en la lista de todos», pégalo y pon tu nombre y una clave.\n\nCódigo: ' + Gente.clave);
 function verYo() {
   const n = Datos.pendientes + Fotos.pendientes, e = Gente.estado;
-  abre(el('h2', '', Gente.yo.n), el('p', '', e === 'fuera' ? 'El encargado te ha quitado el acceso. La lista de este móvil ya no se actualiza.' : e === 'ok' ? 'Lo que cambies o subas lo ven los demás.' : 'Ahora no hay conexión. Ves la última lista que llegó' + (n ? ', y tus cambios se mandarán solos.' : '.')),
-    el('div', 'bts', bot('Salir en este móvil', 'no', () => pregunta('¿Salir?', 'Se quita la lista de este móvil. Para volver a entrar necesitarás el mensaje con el código' + (Gente.yo.dueno ? '. Eres el encargado: si no te has puesto una clave en «Personas», no podrás volver.' : ' y tu clave.') + (n ? ' Hay cambios sin mandar que se perderán.' : ''), 'Salir', () => { Gente.sal(); pinta(); })), bot('Cerrar', 'fuerte', cierra)));
+  abre(el('h2', '', Gente.yo.n), el('p', '', e === 'fuera' ? 'Ya no tienes acceso a la lista de todos. La de este móvil ya no se actualiza.' : e === 'ok' ? 'Lo que cambies o subas lo ven los demás.' : 'Ahora no hay conexión. Ves la última lista que llegó' + (n ? ', y tus cambios se mandarán solos.' : '.')),
+    el('div', 'bts', bot('Salir en este móvil', 'no', () => pregunta('¿Salir?', 'Se quita la lista de este móvil. Para volver a entrar necesitarás el mensaje con el código' + (Gente.yo.dueno ? '. Tú llevas la lista: si no te has puesto una clave en «Personas», no podrás volver.' : ' y tu clave.') + (n ? ' Hay cambios sin mandar que se perderán.' : ''), 'Salir', () => { Gente.sal(); pinta(); })), bot('Cerrar', 'fuerte', cierra)));
 }
 const elDia = t => new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
 function verPersonas() {
   const g = Object.entries(Gente.gente).filter(([, x]) => !x.x).sort((a, b) => !!a[1].b - !!b[1].b || a[1].d - b[1].d), f = nota(), L = el('div', 'gente');
-  for (const [u, x] of g) { const b = bot('', x.b ? 'fuera' : '', () => verPersona(u)), k = Fotos.vivas(y => y.u === u && y.t !== 'a').length; b.append(el('b', '', x.n), el('span', '', (x.b ? 'Sin acceso' : u === Gente.yo.uid ? 'Encargado (tú)' : 'Entró el ' + elDia(x.d)) + (k ? ` · ${k} ${k > 1 ? 'subidas' : 'subida'}` : ''))); L.append(b); }
+  for (const [u, x] of g) { const b = bot('', x.b ? 'fuera' : '', () => verPersona(u)), k = Fotos.vivas(y => y.u === u && y.t !== 'a').length; b.append(el('b', '', x.n), el('span', '', (x.b ? 'Sin acceso' : u === Gente.yo.uid ? 'Expendedor (tú)' : 'Expendedor · entró el ' + elDia(x.d)) + (k ? ` · ${k} ${k > 1 ? 'subidas' : 'subida'}` : ''))); L.append(b); }
   const c = bot(Gente.yo.cerrada ? 'No entra gente nueva · Abrir' : 'Puede entrar gente nueva · Cerrar', '', () => prueba(c, f, async () => { await Gente.cerrada(!Gente.yo.cerrada); verPersonas(); }));
   abre(el('h2', '', 'Personas'), Gente.estado === 'ok' ? '' : el('p', '', 'Sin conexión: puede faltar lo último.'), L, f, ...uno(bot('Invitar a un compañero', 'fuerte', invita), bot('Quién ha subido qué', '', () => subidas()), c, bot('Mi clave para entrar en otro móvil', '', verMiClave), bot('Cerrar', '', cierra)));
 }
@@ -483,7 +483,7 @@ function verPersona(u) {
 }
 function verMiClave() {
   const i = campo({ placeholder: 'Clave nueva', maxLength: 40, autocapitalize: 'none' }), f = nota(), va = () => prueba(b, f, async () => { await Gente.miClave(i.value); verPersonas(); tosta('Clave guardada. Apúntala en un sitio seguro.'); }), b = bot('Guardar mi clave', 'fuerte', va);
-  abre(el('h2', '', 'Mi clave'), el('p', '', `En este móvil no la necesitas. Sirve para entrar como encargado si cambias de móvil o borras la app: usa el mismo mensaje de invitar, tu nombre (${Gente.yo.n}) y esta clave.`), i, f, el('div', 'bts', bot('Volver', '', verPersonas), b)); envia(b, va); i.focus();
+  abre(el('h2', '', 'Mi clave'), el('p', '', `En este móvil no la necesitas. Sirve para seguir llevando la lista si cambias de móvil o borras la app: usa el mismo mensaje de invitar, tu nombre (${Gente.yo.n}) y esta clave.`), i, f, el('div', 'bts', bot('Volver', '', verPersonas), b)); envia(b, va); i.focus();
 }
 // Quién ha subido qué: pedidos con sus hojas y fotos de los muebles
 function subidas(u) {

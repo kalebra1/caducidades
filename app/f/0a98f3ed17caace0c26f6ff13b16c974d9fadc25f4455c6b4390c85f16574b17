@@ -1,7 +1,8 @@
 // Personas: cada uno entra con su nombre y su clave, y hay un encargado. Mismo sistema que en Matrículas.
 // Base privada (ver firebase/reglas.json). El código dice a qué lista se entra; la clave, quién es cada uno.
 const Gente = (() => {
-  const P = window.PRUEBA || {}, BD = P.bd || '', APP = P.app || ''; // sin base puesta, la app funciona sola en cada móvil
+  const P = window.PRUEBA || {}, BD = P.bd || 'https://caducidades-ea180-default-rtdb.europe-west1.firebasedatabase.app';
+  const APP = P.app || 'AIzaSyCwLdRnE7Twz7CMNgccuaT6-1ds_ZhD5OQ'; // identificador público de la app; no da acceso a nada por sí solo
   const ID = P.id || 'https://identitytoolkit.googleapis.com/v1', TK = P.tk || 'https://securetoken.googleapis.com/v1/token';
   const RE = /[A-Z2-9]{4}(?:-[A-Z2-9]{4}){5}/, HORA = { '.sv': 'timestamp' };
   const lee = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
@@ -80,7 +81,7 @@ const Gente = (() => {
       if (k.length < 6) throw Error('La clave tiene que tener al menos 6 letras o números.');
       if (d && d.u) {
         try { u = await cuenta('signInWithPassword', { email, password: k }); } catch (e) { throw e.cod ? Error(e.cod === 'TOO_MANY_ATTEMPTS_TRY_LATER' ? 'Demasiados intentos. Espera unos minutos.' : 'Esa no es la clave.') : e; }
-        const q = await pide(`${BD}/gente/${c}/${u.uid}.json?auth=${pase.t}`); if (!q.ok) throw Error('Ahora no tienes acceso. Habla con ' + (info.n || 'el encargado') + '.');
+        const q = await pide(`${BD}/gente/${c}/${u.uid}.json?auth=${pase.t}`); if (!q.ok) throw Error('Ahora no tienes acceso. Habla con ' + (info.n || 'quien te invitó') + '.');
         const g = await q.json(); return dentro(c, u, (g && g.n) || n, info.dueno === u.uid);
       }
       try { u = await cuenta('signUp', { email, password: k }); } catch (e) {
@@ -88,7 +89,7 @@ const Gente = (() => {
         try { u = await cuenta('signInWithPassword', { email, password: k }); } catch (x) { throw x.cod ? Error('Ese nombre ya está empezado con otra clave. Añade tu apellido.') : x; }
       }
       try { await junto({ [`nombres/${c}/${s}`]: { u: u.uid, r }, [`gente/${c}/${u.uid}`]: { n: n.trim(), s, d: HORA } }); }
-      catch (e) { throw e.cod === 401 ? Error('Ahora mismo no entra gente nueva. Habla con ' + (info.n || 'el encargado') + '.') : e; }
+      catch (e) { throw e.cod === 401 ? Error('Ahora mismo no entra gente nueva. Habla con ' + (info.n || 'quien te invitó') + '.') : e; }
       return dentro(c, u, n.trim(), false);
     },
     /** El encargado entra sin clave: la app le crea una por dentro. La base solo deja crear una lista, la primera. */
@@ -97,7 +98,7 @@ const Gente = (() => {
       const email = await correo(k.c, s, 1); let u;
       try { u = await cuenta('signUp', { email, password: k.k }); } catch (e) { if (e.cod !== 'EMAIL_EXISTS') throw e.cod ? Error('No se ha podido crear. Prueba otra vez.') : e; u = await cuenta('signInWithPassword', { email, password: k.k }).catch(() => { throw Error('Prueba con otro nombre.'); }); }
       try { await junto({ ['info/' + k.c]: { dueno: u.uid, n: n.trim() }, [`nombres/${k.c}/${s}`]: { u: u.uid, r: 1 }, [`gente/${k.c}/${u.uid}`]: { n: n.trim(), s, d: HORA } }); }
-      catch (e) { throw e.cod === 401 ? Error('La lista ya tiene encargado. Pídele que te invite.') : e; }
+      catch (e) { throw e.cod === 401 ? Error('Ya hay una lista empezada. Pide a un compañero que te invite.') : e; }
       pon('fundando', null); return dentro(k.c, u, n.trim(), true, true);
     },
     sal() { clave = null; yo = null; pase = null; gente = {}; for (const k of ['clave', 'yo', 'gente', 'vistos']) pon(k, null); estado = 'sin'; alSalir(); avisa({}); },
