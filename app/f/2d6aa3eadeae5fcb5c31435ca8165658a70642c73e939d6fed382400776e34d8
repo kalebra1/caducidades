@@ -117,10 +117,10 @@ function listaMueble(s, foco) {
     for (const f of Estante.actuales(s)) { const l = Estante.puestos(f.p); if (!l.some(x => x.n === n)) continue; await apuntaFoto(s, f, l.map(x => x.n === n ? { ...x, n: v } : x).filter((x, i, z) => z.findIndex(q => q.n === x.n) === i), Estante.puestos(f.n)); } otra(); };
   const I = campo({ placeholder: 'Producto que falta', maxLength: 80, autocapitalize: 'characters', enterKeyHint: 'done' }), mete = async () => { if (await pon(I.value)) otra(true); }; I.setAttribute('list', 'conocidos'); I.setAttribute('aria-label', 'Añadir un producto a este mueble'); I.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); mete(); } };
   D.append(dl, el('h3', '', `Productos de este mueble (${V.size})`));
-  const ids = F.slice().sort((a, b) => (a.d || a.s) - (b.d || b.s)).map(f => f.id), q = sinNombres(s).map(f => f.id), du = F.filter(f => Estante.puestos(f.p).some(x => x.n === '?'));
-  if (q.length) D.append(bot(`✏️ Señalar los nombres (${q.length} ${q.length > 1 ? 'fotos' : 'foto'} sin hacer)`, 'fuerte ancho', () => senala(s, ids.filter(x => q.includes(x)), 0)));
+  const ids = fotosMias(s), q = ids.filter(x => sinNombres(s).some(f => f.id === x)), du = F.filter(f => ids.includes(f.id) && Estante.puestos(f.p).some(x => x.n === '?'));
+  if (q.length) D.append(bot(`✏️ Señalar los nombres (${q.length} ${q.length > 1 ? 'fotos' : 'foto'} sin hacer)`, 'fuerte ancho', () => senala(s, ids, ids.indexOf(q[0]))));
   if (du.length) D.append(bot('Hay nombres sin poner. Toca para ponerlos', 'dudas', () => senala(s, ids, ids.indexOf(du[0].id))));
-  if (F.length && !q.length) D.append(bot('✏️ Señalar nombres en las fotos', 'lupa', () => senala(s, ids, 0)));
+  if (ids.length && (!q.length || ids.length > q.length)) D.append(bot(ids.length > 1 ? `✏️ Repasar todas las fotos (${ids.length})` : '✏️ Señalar nombres en la foto', 'lupa', () => senala(s, ids, 0)));
   D.append(el('div', 'mete', I, bot('+ Añadir', 'fuerte', mete)));
   let i = 0; for (const x of V.values()) {
     const cen = el('div', 'cen'), b = bot(x.n, 'nom', () => { if (x.p) return editar(x.p); const c = campo({ value: x.n, maxLength: 80, autocapitalize: 'characters', enterKeyHint: 'done' }); c.setAttribute('list', 'conocidos'); c.setAttribute('aria-label', 'Nombre del producto'); c.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); c.blur(); } }; c.onblur = () => cambia(x.n, c.value); b.replaceWith(c); c.focus(); }); cen.append(b);
@@ -141,10 +141,11 @@ function eligeFoto() {
   m.onclick = e => { const z = e.target.closest('[data-s]'); if (z) { s = z.dataset.s; dib(); } }; dib();
   abre(el('h2', '', '¿De qué mueble es la foto?'), el('p', '', `Las cajas están abajo y el fondo de la tienda, arriba. Con ✓, los que ya tienen foto (${h.length} de ${Plano.sitios.length}).`), m, el('div', 'fijo', txt, el('div', 'bts', a, g), el('div', 'bts', bot('Cerrar', '', cierra))));
 }
+const fotosMias = s => Fotos.mueble(s).filter(Fotos.mia).sort((a, b) => (a.d || a.s) - (b.d || b.s)).map(f => f.id);
 function tiraFotos(s) {
   const F = Fotos.mueble(s), T = el('div', 'tira'); T.dataset.s = s; if (!F.length) return el('p', 'nota', 'Este mueble aún no tiene foto.');
-  for (const x of F) { const i = el('img'), b = bot('', 'mini', () => verFoto(x.id, Plano.nombre(s), porQuien(x))); i.alt = 'Foto de ' + Plano.nombre(s); b.append(i); ponImg(i, x.id);
-    const pie = el('div', '', el('span', '', porQuien(x))); if (Fotos.mia(x)) pie.append(bot('🗑️ Borrar foto', 'borraf', () => borraFoto(s, x))); T.append(el('figure', '', b, pie)); }
+  for (const x of F) { const i = el('img'), mio = Fotos.mia(x), va = () => { const ids = fotosMias(s); senala(s, ids, ids.indexOf(x.id)); }, b = bot('', 'mini', mio ? va : () => { verFoto(x.id, Plano.nombre(s), porQuien(x)); tosta('Los nombres los pone quien subió la foto'); }); i.alt = 'Foto de ' + Plano.nombre(s); b.append(i); ponImg(i, x.id);
+    const np = Estante.puestos(x.p).filter(y => y.n !== '?').length, pie = el('div', '', el('span', '', porQuien(x))); if (mio) pie.append(bot('🗑️ Borrar foto', 'borraf', () => borraFoto(s, x))); T.append(el('figure', '', b, mio ? bot(`✏️ Señalar nombres${np ? ` (${np})` : ''}`, 'senalaf', va) : '', pie)); }
   return T;
 }
 async function ponImg(i, id) { try { const u = URL.createObjectURL(await Fotos.blob(id)); i.onload = () => URL.revokeObjectURL(u); i.src = u; } catch (e) { i.replaceWith(el('span', 'nofoto', 'La foto se verá cuando haya internet')); } }
