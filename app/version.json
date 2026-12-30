@@ -1,25 +1,31 @@
 {
  "app": "caducidades",
- "v": 43,
- "nombre": "0.020 beta",
+ "v": 44,
+ "nombre": "0.021 beta",
  "cambios": [
-  "Botón para vaciar el inventario y empezar de cero: está al final del mapa. Tu lista de caducidades no se toca."
+  "En el mapa puedes ver lo que caduca en 30 días y marcar si está, si no está o cambiarle la fecha.",
+  "Con una foto al código de barras sale el producto, con su nombre y su imagen.",
+  "Al terminar la descarga, Android te pedirá pulsar «Instalar»."
  ],
  "f": {
   "albaran.js": "fe74a6cdd7348e7626ac4d9168c01671c9526caa7468be4e3ef331a3be975267",
-  "app.js": "a7f9e53dfe973ddc6eb0a9f44d233538b2072a4d43a44d34626c51c10237bc07",
-  "datos.js": "1791f754b7212b01e1e14b08ce545c0a507b0414786ce4956e7732badccc4b54",
+  "app.js": "d8c1dd70cf74960c6060605093a95cf8f3af7f9a19f3713d5e7499abb4772b75",
+  "codigos.js": "f31484478e154fcf44f2bb6cf909317072c138d7a4d3b17e457f15b161fbfcdf",
+  "codigos/LICENSE.txt": "fb506e4ade12d7a9efa67c9d76a9a28c8e15d347ca49a69e48e29b40b34ad2ab",
+  "codigos/zxing.js": "456a27a109cfc6019695f19de634e8aac9e92b0b984757036de467a3c4f31057",
+  "codigos/zxing.wasm": "98354cd653ca45dd875673c34ab4b0e995672f3eda758d6ab79a1ed8b77811f1",
+  "datos.js": "47fbfb35a9b873a64c32e7b725e873b549ee3a0b50ec0b291a85dc86d963bda5",
   "elige.js": "0e372fbeff562f6516193dc4cbfc80ccfde3725f33818b095c104e53147bbeab",
-  "estante.js": "c7533708c8bf404d03598bd5f22a2bd664a5ebb2356eea133438498bf0f2f6cc",
-  "estilo.css": "58a48cf34dd9084cf2687e1ae8ddbc11f393cd31c339104655ac85cce5524ec6",
+  "estante.js": "57faef79dc4c92e2d57960a6a967a9935d94788ccd9bb685975094c7adebecd3",
+  "estilo.css": "8aa79353abd7c97fd16862db7a5a93bc9daa287a403df5eec834d1f0dc5e86a4",
   "fonts/b500.woff2": "2bb52fb4fc06f72bb4207d0ef3961530ae27fb9cddbda5581d70b14ba44e3d4e",
   "fonts/b600.woff2": "87bea23eaaaeb69ed2a687734cdb54e8dd37f9abd02b19501d744a20e154e77a",
   "fonts/b700.woff2": "988f33884418f5bf58b16429866b8aa53e1327c2cdfac43a09a00c86e1a3a133",
   "fonts/c700.woff2": "86e035b00784f53b78bf6caa24bf8b495dbaee9e1e30ca93ece67544296b297f",
-  "fotos.js": "17b98e1ee42505b0eb07e6b41628213c34382b98eb6ec159247b52bdd789b1d6",
+  "fotos.js": "f0219977ac54cf76280a3b724c31af643074aefc002feea10eef5685c0ea9956",
   "gente.js": "0a98f3ed17caace0c26f6ff13b16c974d9fadc25f4455c6b4390c85f16574b17",
-  "index.html": "e681e85225ce51359d87fab6543dc50a01cb6f821e181b01dd5afff179f2625a",
-  "internet.js": "ca89ce7cb39cafff539e7e8265a9b4e8e579e88edae163905c7263400101f95d",
+  "index.html": "e665e354f44c06b1a7a51e702bc04fd24d5e80cb77732cbb3538a16244c28b4e",
+  "internet.js": "c18c428d426bcbe0dc167e1cfc2369c6087c53ab2e08b3f683a552411fd19268",
   "lector.js": "cbeeffc2f20d593d02ec5f8a25e9b6e0ed513be2667dd5044aef7c8f488a1c2b",
   "ocr/chars.json": "7ab13ca9a06aecf16434e4913540ffd3ce18732517742d73891b252082cb9186",
   "ocr/det.onnx": "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f",
@@ -31,8 +37,8 @@
   "pdf.js": "d735c78c86732d53efc34ca96a6745915dbefab07a2514ecb79576bd1548d239",
   "plano.js": "0ac0ba1bc3ac00053e45fa78de7ae88357870c356bf595142ccd38817b07eb75"
  },
- "base": 42,
+ "base": 44,
  "apk": {
-  "h": "37c2d1ecacc5384efdd45fda21a346ce7d7b5c18a776a05bbf220b5e1cc87374"
+  "h": "ab2ec72622dc42efe1207b8df644eda22e7b29097540ca4090b740b981ba08f6"
  }
 }
