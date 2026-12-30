@@ -1,15 +1,13 @@
 {
  "app": "caducidades",
- "v": 45,
- "nombre": "0.022 beta",
+ "v": 46,
+ "nombre": "0.023 beta",
  "cambios": [
-  "Lector de códigos de barras seguido: pasas la cámara, sale OK en toda la pantalla y sigues con el siguiente hasta que cierres.",
-  "La primera vez te pedirá permiso para usar la cámara.",
-  "Al terminar la descarga, Android te pedirá pulsar «Instalar»."
+  "En los albaranes ya entiende los clics de bolígrafo: clic o amarillo significan que el producto está."
  ],
  "f": {
-  "albaran.js": "fe74a6cdd7348e7626ac4d9168c01671c9526caa7468be4e3ef331a3be975267",
-  "app.js": "bb29798bc6d270b16520c718ca8c4b7bc25da7af962ee18ee62c9c5b8f0c3faf",
+  "albaran.js": "69b450599fed9c966253cda1236641fbca4a6d7d0f1b40c6e037ceee92d4e285",
+  "app.js": "204ed413a5abe43066aa910b4467d5891be98a5611ff4e395ff09ada2c6752f6",
   "codigos.js": "838ba3a5c3a8cd5d7dd2a64ce760f876ac5961719a327638b29b11583954c10f",
   "codigos/LICENSE.txt": "fb506e4ade12d7a9efa67c9d76a9a28c8e15d347ca49a69e48e29b40b34ad2ab",
   "codigos/zxing.js": "456a27a109cfc6019695f19de634e8aac9e92b0b984757036de467a3c4f31057",
