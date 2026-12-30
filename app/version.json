@@ -1,26 +1,25 @@
 {
  "app": "caducidades",
- "v": 42,
- "nombre": "0.019 beta",
+ "v": 43,
+ "nombre": "0.020 beta",
  "cambios": [
-  "Google se abre dentro de la app: tocas la foto buena y se pone sola, con su nombre.",
-  "Al terminar la descarga, Android te pedirá pulsar «Instalar»."
+  "Botón para vaciar el inventario y empezar de cero: está al final del mapa. Tu lista de caducidades no se toca."
  ],
  "f": {
   "albaran.js": "fe74a6cdd7348e7626ac4d9168c01671c9526caa7468be4e3ef331a3be975267",
-  "app.js": "daaf02c8d39357254b37b486a0a6ff4ec0c49e2cab3ee2f88e9238d4c1f91737",
+  "app.js": "a7f9e53dfe973ddc6eb0a9f44d233538b2072a4d43a44d34626c51c10237bc07",
   "datos.js": "1791f754b7212b01e1e14b08ce545c0a507b0414786ce4956e7732badccc4b54",
   "elige.js": "0e372fbeff562f6516193dc4cbfc80ccfde3725f33818b095c104e53147bbeab",
   "estante.js": "c7533708c8bf404d03598bd5f22a2bd664a5ebb2356eea133438498bf0f2f6cc",
-  "estilo.css": "0c3b2f3332a8c9400cfd8500ba3ee2eebeb5d65fd7d1d06e064cfb19602aef47",
+  "estilo.css": "58a48cf34dd9084cf2687e1ae8ddbc11f393cd31c339104655ac85cce5524ec6",
   "fonts/b500.woff2": "2bb52fb4fc06f72bb4207d0ef3961530ae27fb9cddbda5581d70b14ba44e3d4e",
   "fonts/b600.woff2": "87bea23eaaaeb69ed2a687734cdb54e8dd37f9abd02b19501d744a20e154e77a",
   "fonts/b700.woff2": "988f33884418f5bf58b16429866b8aa53e1327c2cdfac43a09a00c86e1a3a133",
   "fonts/c700.woff2": "86e035b00784f53b78bf6caa24bf8b495dbaee9e1e30ca93ece67544296b297f",
-  "fotos.js": "46b5b6fabba5a2fc86043bc1800ae33cde134c2bec3e3452201ef45a53d68fcf",
+  "fotos.js": "17b98e1ee42505b0eb07e6b41628213c34382b98eb6ec159247b52bdd789b1d6",
   "gente.js": "0a98f3ed17caace0c26f6ff13b16c974d9fadc25f4455c6b4390c85f16574b17",
   "index.html": "e681e85225ce51359d87fab6543dc50a01cb6f821e181b01dd5afff179f2625a",
-  "internet.js": "a37292e2586ac3bfadbbdbeaf8a9cf13c39fad43b681ff575cbf52b214d21591",
+  "internet.js": "ca89ce7cb39cafff539e7e8265a9b4e8e579e88edae163905c7263400101f95d",
   "lector.js": "cbeeffc2f20d593d02ec5f8a25e9b6e0ed513be2667dd5044aef7c8f488a1c2b",
   "ocr/chars.json": "7ab13ca9a06aecf16434e4913540ffd3ce18732517742d73891b252082cb9186",
   "ocr/det.onnx": "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f",
