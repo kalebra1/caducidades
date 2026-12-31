@@ -1,0 +1,50 @@
+// Etiquetas de caja (congelado): cada foto es un producto. De ella solo interesan el nombre y la fecha de consumo preferente.
+const Etiqueta = (() => {
+  const pl = t => String(t || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
+  const ING = /[IL1]?N?G?R?EDI[EA]?[NM]T|INGR[AEI]?E?D|VALOR(ES)? (ENERG|NUTRI)|NUTRITI|CONGELA|FROZEN|SURGEL|CONSERVAR/, CAD = /CONSUM|BEST ?BEF|PREFER|ANTES D|CADUC|EXPIR|USE BY/, NOF = /PRODUC|FABRIC|ELABOR|ENVASAD|TIEMPO|TEMPO|HORA/;
+  /** ¿Es una etiqueta de caja y no un albarán? */
+  function es(o, gs1) {
+    const T = o.lineas.map(l => pl(l.t)), n = r => T.filter(t => r.test(t)).length; if (n(/ALBARAN|DELIVERY NOTE|DENOMINACI|CONTROL DE CADUC|FECHA CAD/) || o.lineas.filter(l => /\d{1,2}\s?[,.]\s?\d{2}\s?%/.test(l.t)).length > 3) return false;
+    return !!(gs1 && gs1.f) || T.some(t => /\(1[57]\)\d{6}/.test(t)) || n(ING) >= 2 && (n(CAD) > 0 || n(/^L\s?-|LOTE|BATCH|\bUDS\b|PESO|WEIGHT/) > 0) || n(ING) >= 3 || o.lineas.filter(l => l.w > o.ancho * .3 && l.h < 70).length > 5 && (n(ING) > 1 || n(CAD) > 0);
+  }
+  const iso = (a, m, d) => { a = +a; if (a < 100) a += 2000; m = +m; d = +d; return m > 0 && m < 13 && d > 0 && d <= new Date(a, m, 0).getDate() ? `${a}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : null; };
+  // «26/11/27», y también con las barras mal leídas: «26H1/27», «2505/29», «70/11F27»
+  function fechaDe(t) {
+    const r = pl(t).replace(/[OQ]/g, '0'); let m = r.match(/(?<!\d)(\d{2})\s?[\/.\-]\s?(\d{2})\s?[\/.\-]\s?(20\d\d|\d\d)(?!\d)/); if (m) { const f = iso(m[3], m[2], m[1]); if (f) return { f, bien: true }; }
+    m = r.match(/(?<!\d)([0-3]\d)[\/.\-HIL1F]?([01HIL]\d)[\/.\-HIL1F]?(\d\d)(?!\d)/); if (m) { const f = iso(m[3], m[2].replace(/[HIL]/, '1'), m[1]); if (f) return { f, bien: false }; } return null;
+  }
+  const gs1De = t => { const m = String(t).replace(/\s/g, '').match(/\((15|17)\)(\d{2})(\d{2})(\d{2})/); if (!m) return null; return iso(m[2], m[3], m[4] === '00' ? new Date(2000 + +m[2], +m[3], 0).getDate() : m[4]); };
+  const limpia = t => { t = t.split(/\s*\/+\s*|\s+\/?[I1l|]\s+(?=[A-ZÁÉÍÓÚ]{4})|\s*\|\s*/)[0].replace(/\(\s*\d+\s*(uds?|u|pcs)?\.?\s*\)/ig, ' ').replace(/[´`]/g, "'").replace(/\s+/g, ' ').replace(/^[^A-Za-zÁÉÍÓÚÑÖ0-9]+|[\s,;:.'"_\-\/]+$/g, ''); return t.toUpperCase(); };
+  /** { n, s, l (línea del nombre), f, bien, lf (línea de la fecha) } */
+  function lee(o, gs1, hoy) {
+    const L = o.lineas, ing = L.filter(l => /INGR|[IL1]NG?R?EDI/.test(pl(l.t).slice(0, 14)) || l.w > o.ancho * .38 && l.h < 60 && !/^[A-ZÁÉÍÓÚÑÖÇÀÈÊ\d\s\/().,'%\-]+$/.test(l.t)), y0 = ing.length ? Math.min(...ing.map(l => l.y)) : o.alto * .5, xa = ing.length ? Math.min(...ing.map(l => l.x - l.w / 2)) - o.ancho * .06 : 0, xb = ing.length ? Math.max(...ing.map(l => l.x + l.w / 2)) + o.ancho * .06 : o.ancho;
+    const h0 = med(L.map(l => l.h)), C = L.filter(l => { const a = (l.t.match(/[A-ZÁÉÍÓÚÜÑÖÇÀÈÊ]/g) || []).length, b = (l.t.match(/[a-záéíóúüñöçàèê]/g) || []).length; return l.y < y0 + l.h * .3 && l.x > xa && l.x < xb && a >= 6 && a / (a + b) > .62 && l.s > .8 && l.h < Math.max(110, h0 * 4) && !/ORIGINAL|\.COM|WWW|^\d+ ?(UDS|PIEZAS)|^LOTE/.test(pl(l.t)) && !CAD.test(pl(l.t)); });
+    let N = null; if (C.length) { const H = Math.max(...C.map(l => l.h)), G = C.filter(l => l.h > H * .6), t = Math.min(...G.map(l => l.y)); N = G.filter(l => l.y - t < l.h * .5).sort((a, b) => a.x - b.x)[0]; }
+    // la fecha: la del código de barras manda; si no, la que está con «consumir antes de»
+    let f = gs1 && gs1.f, lf = null, bien = !!f; if (!f) for (const l of L) { const g = gs1De(l.t); if (g) { f = g; lf = l; bien = l.s > .9; break; } }
+    if (!f) {
+      const K = L.filter(l => CAD.test(pl(l.t)) || /C[RO]?[NS]*UM\w* P|BET BE/.test(pl(l.t))), F = []; for (const l of L) { const d = fechaDe(l.t); if (!d) continue; const t = pl(l.t), k = K.map(q => Math.abs(q.y - l.y) / Math.max(l.h, q.h)).sort((a, b) => a - b)[0]; let p = d.bien ? 1 : 0; if (CAD.test(t)) p += 4; else if (k < 3.5) p += 3 - k / 2; if (NOF.test(t)) p -= 4; if (hoy) p += d.f >= hoy ? 1 : -2; if (d.f.slice(0, 4) - (hoy || d.f).slice(0, 4) > 4) p -= 3; if (/^L/.test(t) && !CAD.test(t)) p -= 3; F.push({ ...d, l, p }); }
+      F.sort((a, b) => b.p - a.p); if (F[0] && F[0].p > 0) { f = F[0].f; lf = F[0].l; bien = F[0].bien && F[0].l.s > .85 && F[0].p >= 2; }
+      if (!f && K.length) lf = K.sort((a, b) => b.w - a.w)[0];
+    }
+    return { n: N ? limpia(N.t) : '', s: N ? N.s : 0, l: N, f: f || null, bien, lf };
+  }
+  return { es, lee, fechaDe, gs1De, limpia };
+})();
+// Hoja de la empresa con lo que va en una estantería: una lista o tabla de productos, con o sin códigos
+const Papel = (() => {
+  const NO = /^(PLANOGRAMA|ESTANTER|BALDA|LINEAL|C[OÓ]DIGO|DESCRIPCI|DENOMINACI|CANTIDAD|FACING|CARAS|P\.?V\.?P|TOTAL|P[AÁ]G|FECHA|NOMBRE|PRODUCTOS?$|ART[IÍ]CULOS?$|EAN|REFERENCIA|MUEBLE|M[OÓ]DULO|FAMILIA|SECCI|TIENDA|ESTACI[OÓ]N|REPSOL|CAMPSA|LOGISTA|UNIDADES|OBSERVACI|HOJA|VERSI[OÓ]N|POSICI)/i, med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
+  /** → { l: [{ n, ean, a }], otros: [textos que no parecen producto] }, en el orden del papel */
+  function lee(o) {
+    const L = o.lineas.filter(l => l.t.trim() && l.s > .55); if (!L.length) return { l: [], otros: [] }; const V = Alb.endereza(L, o.ancho, o.alto), T = med(L.map(l => l.h)), F = []; for (const l of L) l.v = V(l.x, l.y);
+    for (const l of L.sort((a, b) => a.v - b.v)) { const f = F[F.length - 1]; f && l.v - f.v < T * .55 ? (f.c.push(l), f.v = f.c.reduce((s, x) => s + x.v, 0) / f.c.length) : F.push({ v: l.v, c: [l] }); }
+    const R = []; for (const f of F) {
+      let ean = '', a = ''; const N = []; for (const c of f.c.sort((p, q) => p.x - q.x)) { const t = c.t.replace(/(?<!\d)(\d{13}|\d{8}|\d{5,7})(?!\d)/g, m => { if (m.length > 7 && Codigos.vale(m)) { ean = ean || m; return ' '; } if (m.length < 8) { a = a || m; return ' '; } return m; }).trim(); if ((t.match(/[A-Za-zÁÉÍÓÚÑáéíóúñ]/g) || []).length > 3) N.push({ t, x: c.x }); }
+      // columnas con dos productos por renglón: cada celda, el suyo; si no, todo seguido
+      const n = Alb.limpia(N.map(q => q.t).join(' ').replace(/^[A-Z]{2}\s+(?=[A-Z]{3})/, '').replace(/\s+\d+([.,]\d+)?\s*€?$/, m => /\d[.,]\d\d/.test(m) || /€/.test(m) ? '' : m)).toUpperCase(); if (n.length < 4) continue; R.push({ n, ean, a, cab: NO.test(n) });
+    }
+    const B = R.filter(r => !r.cab), cod = B.filter(r => r.ean || r.a), porCod = cod.length > 2 && cod.length >= B.length * .4, si = r => !r.cab && (!porCod || r.ean || r.a), vis = new Set(); return { l: R.filter(si).filter(r => !vis.has(r.n) && vis.add(r.n)).map(({ n, ean, a }) => ({ n, ean, a })), otros: R.filter(r => !si(r)).map(r => r.n).slice(0, 25) };
+  }
+  return { lee };
+})();
+if (typeof module !== 'undefined') module.exports = Etiqueta;

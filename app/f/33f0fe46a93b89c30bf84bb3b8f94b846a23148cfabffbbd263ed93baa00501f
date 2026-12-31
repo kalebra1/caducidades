@@ -19,14 +19,14 @@ const donde = ss => ss.map(Plano.nombre).join(' o ');
 // Cómo se enseña un producto: la foto y el nombre completo de internet y, debajo, cómo venía escrito
 function cara(n, corto) {
   const f = Internet.de(n), r = []; if (f && f.f) { const i = el('img', 'cara'); i.src = f.f; i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.onerror = () => i.remove(); r.push(i); }
-  if (!corto) { r.push(el('b', '', f && f.n || n)); if (f && f.n && Datos.clave(f.n) !== Datos.clave(n)) r.push(el('span', 'alb', 'Albarán: ' + n)); } return r;
+  if (!corto) { r.push(el('b', '', f && f.n || n)); if (f && f.n && Datos.clave(f.n) !== Datos.clave(n)) r.push(el('span', 'alb', 'Escrito: ' + n)); } return r;
 }
 function pinta() {
   const pap = Datos.papelera; $('#papelera').hidden = !pap.length; $('#papelera').textContent = `Papelera: ${pap.length} quitados en 30 días`;
   const t = Datos.vivos(), q = Datos.clave($('#busca').value), G = [[], [], [], []], N = t.filter(p => !p.f);
   for (const p of t) if (p.f) G[grupo(p.f)].push(p);
   { const m = $('#verMapa'), r = ret(t).length; m.hidden = false; m.replaceChildren(svg('M9 4L3 6.500v13.500l6-2.500 6 2.500 6-2.500V4l-6 2.500zM9 4v13.500M15 6.500V20'), r ? `Mapa: ${r} por retirar o a punto` : 'Mapa de la tienda'); }
-  $('#subidas').hidden = !Fotos.vivas(x => x.t !== 'a').length; $('#resumen').hidden = $('#imprimir').hidden = !t.length; $('#busca').hidden = t.length < 8 && !q;
+  $('#subidas').hidden = !Fotos.vivas(x => x.t !== 'a' && x.m !== 'cod').length; $('#resumen').hidden = $('#imprimir').hidden = !t.length; $('#busca').hidden = t.length < 8 && !q;
   $('#resumen').replaceChildren(...GR.map(([c, , corto], i) => { const b = bot('', c + (G[i].length ? '' : ' cero'), () => { const s = document.getElementById('g' + i); if (s) s.scrollIntoView({ behavior: 'smooth' }); }); b.append(el('b', '', String(G[i].length)), corto); return b; }));
   const L = $('#lista'); L.replaceChildren();
   if (!t.length) return L.append(el('div', 'vacio', el('b', '', 'Aún no hay productos'), 'Haz fotos al albarán, elige varias de la galería, abre un PDF o mete un producto a mano.'));
@@ -113,7 +113,7 @@ function verSitio(s, conFotos) {
   const n = Fotos.mueble(s).length, C = el('div'), v = bot('', 'verf', () => { conFotos = !conFotos; pf(); }), pf = () => { v.textContent = conFotos ? 'Ocultar las fotos' : `🖼️ Ver fotos de productos (${n})`; v.setAttribute('aria-expanded', !!conFotos); C.replaceChildren(conFotos ? tiraFotos(s) : ''); }; if (n) pf(); // guardadas, para no borrar ninguna sin querer
   const A = ordenP(Datos.vivos()).filter(p => (Datos.sitio(p.n) || { ss: [] }).ss.includes(s)), re = () => { const y = $('#hojita').scrollTop; verSitio(s, conFotos); $('#hojita').scrollTop = y; }, prontoAqui = A.length ? el('div', 'prontos', el('h3', '', `Caduca pronto aquí (${A.length})`), ...A.map(p => filaPronto(p, s, re))) : '';
   const m = el('div'); m.className = 'mapita'; m.innerHTML = Plano.svg({ [s]: { g: 3, k: '✓' } }); m.onclick = e => { const z = e.target.closest('[data-s]'); if (z && z.dataset.s !== s) verSitio(z.dataset.s); };
-  abre(el('h2', '', '📍 ' + Plano.nombre(s)), el('p', '', Plano.pista(s)), m, el('p', 'nota', 'Toca otra balda en el mapa para pasar a ella. Desliza el mapa para ver el resto.'), bot('⚡ Escanear códigos de barras', 'fuerte escan', () => codigosA(s, { vivo: true })), prontoAqui, n ? el('div', 'bts', v) : el('p', 'nota', 'Este mueble aún no tiene foto.'), C, el('div', 'bts', bot('📷 Hacer foto', 'fuerte', () => pideFoto(s, '#inMueble')), bot('De la galería', '', () => pideFoto(s, '#inMuebleG'))), listaMueble(s), el('p', 'ojo', GUIA), el('div', 'bts', bot('Cerrar', '', cierra)));
+  abre(el('h2', '', '📍 ' + Plano.nombre(s)), el('p', '', Plano.pista(s)), m, el('p', 'nota', 'Toca otra balda en el mapa para pasar a ella. Desliza el mapa para ver el resto.'), el('div', 'dosb', bot('📍 Colocar productos', 'fuerte', () => codigosA(s, { vivo: true })), bot('📅 Poner fecha', 'azul', () => ponFechas(s))), el('p', 'nota', 'Los dos leen el código de barras. «Colocar» lo pone en esta estantería. «Poner fecha» te pide la caducidad.'), prontoAqui, n ? el('div', 'bts', v) : el('p', 'nota', 'Este mueble aún no tiene foto.'), C, el('div', 'bts', bot('📷 Hacer foto', 'fuerte', () => pideFoto(s, '#inMueble')), bot('De la galería', '', () => pideFoto(s, '#inMuebleG'))), el('div', 'bts', bot('📄 Foto de la hoja de esta estantería', 'lupa', () => pidePapel(s, '#inPapelC')), bot('Hoja de la galería', '', () => pidePapel(s, '#inPapel'))), listaMueble(s), el('p', 'ojo', GUIA), el('div', 'bts', bot('Cerrar', '', cierra)));
   { const z = [...m.querySelectorAll('[data-s]')].find(z => z.dataset.s === s); if (z) { const a = z.getBoundingClientRect(), b = m.getBoundingClientRect(); m.scrollTop += a.top + a.height / 2 - b.top - b.height / 2; } }
 }
 // Todo lo que hay en el mueble: lo visto en las fotos, en su orden, y lo apuntado de la lista de caducidades. Se quita, se corrige y se añade aquí mismo
@@ -130,12 +130,57 @@ async function meteEnMueble(s, ns) {
   if (!f) { await Fotos.anade({ t: 'm', m: s, q: 1, p: '' }, null); f = Estante.actuales(s).find(f => f.q && Fotos.mia(f)); }
   await apuntaFoto(s, f, [...Estante.puestos(f.p), ...l.map(n => ({ n }))], Estante.puestos(f.n).filter(x => !l.includes(x.n))); return l.length;
 }
+// Quita un producto de un mueble: de sus fotos, de su lista y de su sitio
+async function quitaDeMueble(s, n) {
+  for (const f of Estante.actuales(s)) { const l = Estante.puestos(f.p), q = l.filter(x => x.n === n), no = Estante.puestos(f.n); if (q.length) await apuntaFoto(s, f, l.filter(x => x.n !== n), [...no, ...q]); }
+}
+/** Pone productos en un mueble. Si alguno ya estaba en otro, pregunta si se quita de allí. */
+async function coloca(s, ns, despues) {
+  const T = [...new Set(ns)].map(n => { const a = Datos.sitio(n), o = [...new Set([...(Estante.donde(n) || []), ...(a && a.fijo ? a.ss : [])])].filter(x => x !== s); return { n, o }; }); await meteEnMueble(s, T.map(t => t.n));
+  const vivo = n => Datos.vivos().some(p => p.n === n), O = T.filter(t => t.o.length); for (const t of T) if (!t.o.length && vivo(t.n)) Datos.ponSitio([t.n], [s]);
+  const fin = () => { if (enMapa()) pintaMapa(); despues(); }; if (!O.length) return fin();
+  const res = async quitar => { for (const t of O) { if (quitar) for (const x of t.o) await quitaDeMueble(x, t.n); if (vivo(t.n)) Datos.ponSitio([t.n], quitar ? [s] : [...t.o, s]); } fin(); }, una = O.length === 1, sit = [...new Set(O.flatMap(t => t.o))];
+  abre(el('h2', '', una ? 'También está en otra estantería' : `${O.length} productos también están en otra estantería`), ...(una ? [el('div', 'tarj', ...cara(O[0].n)), el('p', '', `Lo he puesto en ${Plano.nombre(s)}, pero también está en ${donde(sit)}.`)] : [el('p', '', `Los he puesto en ${Plano.nombre(s)}.`), el('ul', 'nombres', ...O.map(t => el('li', '', `${Internet.completo(t.n)}: ${donde(t.o)}`)))]), el('p', '', el('b', '', una ? '¿Lo quitamos de allí?' : '¿Los quitamos de allí?')), el('div', 'bts grandes', bot('Sí', 'fuerte', () => res(true)), bot('No, está en los dos', '', () => res(false))));
+}
+/* ----- poner fecha: se lee el código y solo pide la caducidad ----- */
+function ponFechas(s) {
+  const volver = () => s ? verSitio(s) : cierra(); escanea({ tit: s ? 'Poner fecha · ' + Plano.nombre(s) : 'Poner fecha', uno: true, vivo: true, directo: true, volver, al: x => fechaDeCodigo(x, s, volver) });
+}
+function fechaDeCodigo(x, s, volver) {
+  const nom = conocidos(), k0 = Internet.porCodigo(x.c, nom), k = nom.includes(k0) ? k0 : ponFicha(x.n, { n: x.n, foto: x.foto, c: x.c }, nom, [], true), ya = Datos.vivos().filter(p => Datos.clave(p.n) === Datos.clave(k)), F = campoFecha(Codigos.fecha(x.c)), err = el('p', 'err'); err.hidden = true;
+  const guarda = otro => {
+    const f = F.value; err.textContent = F.mal ? 'La fecha no está completa. Escribe día, mes y año, por ejemplo 21 02 27.' : !f ? 'Falta la fecha de caducidad.' : ''; err.hidden = !err.textContent; if (!err.hidden) return;
+    const sigue = () => { pinta(); if (enMapa()) pintaMapa(); const fin = () => { otro ? ponFechas(s) : volver(); tosta(`${Internet.completo(k)}: ${bonita(f)}`); }; s ? coloca(s, [k], fin) : fin(); }, nueva = () => { Datos.anade([{ n: k, f }]); sigue(); };
+    const con = ya.filter(p => p.f), sin = ya.find(p => !p.f); if (ya.some(p => p.f === f)) return sigue(); if (sin) { Datos.cambia(sin.id, { n: sin.n, f }); return sigue(); } if (!con.length) return nueva();
+    abre(el('h2', '', 'Ya tenía otra fecha'), el('div', 'tarj', ...cara(k)), el('p', '', `Tenías ${con.map(p => bonita(p.f)).join(' y ')}. La nueva es ${bonita(f)}.`), el('div', 'bts grandes', bot('Cambiar la fecha', '', () => { const p = con.sort((a, b) => a.f < b.f ? -1 : 1)[0]; Datos.cambia(p.id, { n: p.n, f }); sigue(); }), bot('Tengo de las dos', 'fuerte', nueva)));
+  };
+  abre(el('h2', '', 'Fecha de caducidad'), el('div', 'tarj', ...cara(k)), ya.some(p => p.f) ? el('p', 'nota', 'Ya está en la lista con: ' + ya.filter(p => p.f).map(p => bonita(p.f)).join(', ')) : '', Codigos.fecha(x.c) ? el('p', 'nota', 'La fecha sale del propio código de barras. Compruébala.') : '', el('div', 'lab', 'Fecha de caducidad', F.nodo), err, el('div', 'fijo', el('div', 'bts', bot('Guardar y terminar', '', () => guarda(false)), bot('Guardar y leer otro', 'fuerte', () => guarda(true))), el('div', 'bts', bot('Volver', '', volver)))).onsubmit = e => { e.preventDefault(); guarda(true); };
+  if (!F.value) F.focus();
+}
+/* ----- la hoja de la empresa con lo que va en cada estantería ----- */
+let papelDe = null; const pidePapel = (s, i) => { papelDe = s; $(i).click(); };
+async function subePapel(fs) {
+  const s = papelDe; if (!s || !fs.length) return; const M = el('p', 'nota', 'Leyendo la hoja…'), D = el('div', 'papel', M); abre(el('h2', '', 'Hoja de ' + Plano.nombre(s)), D, el('div', 'bts', bot('Volver', '', () => verSitio(s)))); const L = [], O = []; let mal = 0;
+  for (const [i, f] of fs.entries()) try { if (fs.length > 1) M.textContent = `Leyendo la hoja ${i + 1} de ${fs.length}…`; const o = await leeHoja(await createImageBitmap(await Fotos.achica(f, 2576, .9)), () => { }), r = Papel.lee(o); for (const x of r.l) if (!L.some(y => y.n === x.n)) L.push(x); O.push(...r.otros); } catch (e) { mal++; }
+  if (D.isConnected) verPapel(s, L, O, mal);
+}
+function verPapel(s, L, O, mal) {
+  const nom = conocidos(), M = Datos.lee('codAlb', {}), Z = el('div'), habia = [...new Set(Estante.actuales(s).flatMap(f => Estante.puestos(f.p)).filter(x => x.n !== '?').map(x => x.n))], C = el('input'), I = campo({ placeholder: 'Producto que falta', maxLength: 78, autocapitalize: 'characters', enterKeyHint: 'done' }), g = bot('', 'fuerte', () => guarda()); C.type = 'checkbox'; I.setAttribute('aria-label', 'Producto que falta en la hoja');
+  // si el código o el nombre son de algo que ya ha venido en un albarán, es ese producto
+  for (const x of L) { const k = x.a && nom.includes(M[x.a]) ? M[x.a] : x.ean && nom.includes(Internet.porCodigo(x.ean, nom)) ? Internet.porCodigo(x.ean, nom) : nom.find(n => Datos.clave(n) === Datos.clave(x.n)) || Estante.propone(x.n, nom).si; x.k = k && !L.some(y => y !== x && y.k === k) ? k : null; }
+  const dib = () => { Z.replaceChildren(...L.map((x, i) => { const N = campo({ value: x.n, maxLength: 78, autocapitalize: 'characters' }); N.setAttribute('aria-label', 'Producto ' + (i + 1)); N.onchange = () => { x.n = limpio(N.value); x.k = nom.find(n => Datos.clave(n) === Datos.clave(x.n)) || null; }; return el('div', 'fila', el('i', 'num', '' + (i + 1)), el('div', 'cen', N, x.k && Datos.clave(x.k) !== Datos.clave(x.n) ? el('span', 'alb', 'Ya lo tienes como: ' + x.k) : '', x.ean || x.a ? el('span', 'alb', 'Código ' + (x.ean || x.a)) : ''), equis(x.n, () => { L.splice(i, 1); dib(); })); })); g.textContent = `Guardar ${L.length}`; g.disabled = !L.length; };
+  const mete = () => { const v = limpio(I.value); if (v && !L.some(x => x.n === v)) L.push({ n: v, k: nom.find(n => Datos.clave(n) === Datos.clave(v)) || null }); I.value = ''; dib(); }; I.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); mete(); } };
+  const guarda = async () => { g.disabled = true; g.textContent = 'Guardando…'; const X = L.filter(x => x.n); if (C.checked) for (const n of habia) if (!X.some(x => (x.k || x.n) === n)) await quitaDeMueble(s, n);
+    for (const x of X) { const k = x.k || x.n, f = Internet.de(k); if (x.a || x.ean) Internet.pon(k, { ...(f && !f.no ? f : { solo: 1 }), ...(x.a ? { a: x.a } : {}), ...(x.ean ? { c: x.ean } : {}) }); }
+    await coloca(s, X.map(x => x.k || x.n), () => { verSitio(s); tosta(`${Plano.nombre(s)}: ${X.length} productos`); setTimeout(completa, 500); }); };
+  abre(el('h2', '', 'Hoja de ' + Plano.nombre(s)), el('p', '', L.length ? `He leído ${L.length} productos. Quita con la X los que sobren y corrige los nombres que estén mal.` : 'No he encontrado productos en la foto. Hazla más de cerca y con luz, o mételos a mano.'), mal ? el('p', 'ojo', 'Una de las fotos no se ha podido leer.') : '', Z, el('div', 'mete', I, bot('+ Añadir', 'fuerte', mete)), O.length ? el('div', 'red', el('span', 'pre', 'También pone esto, que no me parece producto. Toca si lo es:'), el('div', 'ops', ...O.map(t => { const b = bot(t, '', () => { L.push({ n: limpio(t) }); b.remove(); dib(); }); return b; }))) : '', habia.length ? el('label', 'marca', C, ` Quitar lo que había antes en esta estantería (${habia.length})`) : '', el('div', 'fijo', el('div', 'bts', bot('Volver', '', () => verSitio(s)), g))); dib();
+}
 // Códigos de barras para un mueble. pre: los que se han visto en sus fotos, { código: foto }; vivo: abre ya el lector
 function codigosA(s, { vivo, pre = {}, luego } = {}) {
-  escanea({ tit: 'Añadir a ' + Plano.nombre(s), vivo, pre: Object.keys(pre), volver: () => luego ? luego() : verSitio(s), al: async L => {
+  escanea({ tit: 'Colocar en ' + Plano.nombre(s), fecha: x => fechaDeCodigo(x, s, () => luego ? luego() : codigosA(s)), vivo, pre: Object.keys(pre), volver: () => luego ? luego() : verSitio(s), al: async L => {
     const nom = conocidos(), T = L.map(x => { const k = Internet.porCodigo(x.c, nom); return { f: pre[x.c], n: nom.includes(k) ? k : ponFicha(x.n, { n: x.n, foto: x.foto, c: x.c }, nom, [], true) }; });
     let n = 0; for (const id of new Set(T.map(t => t.f).filter(Boolean))) { const f = Estante.actuales(s).find(f => f.id === id), l = f ? Estante.puestos(f.p == null ? f.r : f.p) : [], m = T.filter(t => t.f === id && !l.some(x => x.n === t.n)); if (f && m.length) { await apuntaFoto(s, f, [...l, ...m.map(t => ({ n: t.n }))], Estante.puestos(f.n)); n += m.length; } } // el producto se queda con la foto de donde salió
-    n += await meteEnMueble(s, T.map(t => t.n)); if (enMapa()) pintaMapa(); if (luego) luego(); else verSitio(s); tosta(n ? (n === 1 ? 'Añadido: ' + Internet.completo(T[0].n) : `Añadidos ${n} productos`) : 'Ya estaban en este mueble'); } });
+    const F = () => { if (luego) luego(); else verSitio(s); tosta(n ? (n === 1 ? 'Añadido: ' + Internet.completo(T[0].n) : `Añadidos ${n} productos`) : 'Ya estaban en este mueble'); }; const antes = new Set(Estante.actuales(s).flatMap(f => Estante.puestos(f.p)).map(x => x.n)); n += T.filter(t => !antes.has(t.n)).length; await coloca(s, T.map(t => t.n), F); } });
 }
 function listaMueble(s, foco) {
   const D = el('div', 'listam'); D.dataset.s = s; const F = Estante.actuales(s), nom = conocidos(), otra = f => { const n = listaMueble(s, f); D.replaceWith(n); if (f) { const i = n.querySelector('.mete input'); i.focus({ preventScroll: true }); i.scrollIntoView({ block: 'center' }); } if (enMapa()) pintaMapa(); };
@@ -157,7 +202,7 @@ await meteEnMueble(s, [v]); return true; };
   else if (nada.length) D.append(bot(`🔄 Volver a buscar los que no tienen foto (${nada.length})`, 'lupa', () => { Internet.otraVez(nada); luego.clear(); pausa = 0; completa(); otra(); }));
   const como = n => { const q = Internet.de(n); return q ? q.no ? 'No lo encuentro en internet' : '' : !cola.some(z => z.x.n === n) ? '' : ahora === n ? 'Buscando en internet…' : luego.has(n) ? 'No ha respondido. Lo reintento solo' : 'En cola'; };
   let i = 0; for (const x of V.values()) {
-    const cen = el('div', 'cen'), fi = Internet.de(x.n), abreP = () => verProducto(s, x.n, quitaDe), b = bot(fi && fi.n || x.n, 'nom', abreP); cen.append(b); if (fi && fi.n && fi.n !== x.n) cen.append(el('span', 'alb', 'Albarán: ' + x.n)); if (fi && fi.d) cen.append(el('span', 'comp', 'Compruébalo: puede ser otro parecido')); if (como(x.n)) cen.append(el('span', 'alb', como(x.n)));
+    const cen = el('div', 'cen'), fi = Internet.de(x.n), abreP = () => verProducto(s, x.n, quitaDe), b = bot(fi && fi.n || x.n, 'nom', abreP); cen.append(b); if (fi && fi.n && fi.n !== x.n) cen.append(el('span', 'alb', 'Escrito: ' + x.n)); if (fi && fi.d) cen.append(el('span', 'comp', 'Compruébalo: puede ser otro parecido')); if (como(x.n)) cen.append(el('span', 'alb', como(x.n)));
     if (x.p) { const t = Datos.sitio(x.n).ss.filter(y => y !== s); cen.append(el('span', '', (x.p.f ? `${falta(x.p.f)} · ${bonita(x.p.f)}` : 'Sin fecha') + (t.length ? ` · también en ${donde(t)}` : ''))); }
     const fila = el('div', 'fila toca', el('i', 'num', '' + ++i), ...cara(x.n, true), cen, equis(x.n + ' de este mueble', async () => { await quitaDe(x.n); otra(); tosta('Quitado de este mueble: ' + x.n); })); fila.dataset.n = x.n; fila.onclick = e => { if (!e.target.closest('button')) abreP(); }; D.append(fila);
   }
@@ -170,7 +215,7 @@ let muebleAct = null, delPlano = false; const pideFoto = (s, i, plano, sigue) =>
 // Hacer una foto: primero se toca en el plano qué mueble es, y se dice con palabras cuál se ha tocado
 const conFoto = () => Plano.sitios.filter(s => Fotos.mueble(s).length);
 function eligeFoto() {
-  let s = null; const m = el('div'), txt = el('div', 'elegido zona'), h = conFoto(), a = bot('📷 Hacer foto', 'fuerte', () => pideFoto(s, '#inMueble', true)), g = bot('De la galería', '', () => pideFoto(s, '#inMuebleG', true)), e = bot('⚡ Escanear códigos de barras', 'fuerte escan', () => codigosA(s, { vivo: true }));
+  let s = null; const m = el('div'), txt = el('div', 'elegido zona'), h = conFoto(), a = bot('📷 Hacer foto', 'fuerte', () => pideFoto(s, '#inMueble', true)), g = bot('De la galería', '', () => pideFoto(s, '#inMuebleG', true)), e = bot('📍 Colocar con el código de barras', 'fuerte escan', () => codigosA(s, { vivo: true }));
   const dib = () => { m.innerHTML = Plano.svg(s ? { [s]: { g: 3, k: '✓' } } : {}, { caras: true, hechas: h }); a.disabled = g.disabled = e.disabled = !s; txt.replaceChildren(el('b', '', s ? '📍 ' + Plano.nombre(s) : 'Toca un mueble en el plano'), el('span', '', s ? Plano.pista(s) + (h.includes(s) ? ' Ya tiene foto: la nueva se pone delante.' : '') : 'En las bandas del centro, toca el lado.')); };
   m.onclick = e => { const z = e.target.closest('[data-s]'); if (z) { s = z.dataset.s; dib(); } }; dib();
   abre(el('h2', '', '¿Qué mueble es?'), el('p', '', `Las cajas están abajo y el fondo de la tienda, arriba. Con ✓, los que ya tienen foto (${h.length} de ${Plano.sitios.length}).`), m, el('div', 'fijo', txt, e, el('div', 'bts', a, g), el('div', 'bts', bot('Cerrar', '', cierra))));
@@ -232,7 +277,7 @@ function entero(m, x, max = 1000) {
 const cerca = (m, x) => x.x == null ? null : { palabras: async () => (await leeCaja(entero(m, x))).lineas.map(l => l.t).join(' '), huella: () => { const e = m.width / 1000, w = Math.min(m.width, x.w * 1.3 * e), h = Math.min(m.height, Math.max(x.h * 1.8, x.w * .5) * e); return Internet.huella(m, Math.max(0, Math.min(m.width - w, x.x * e - w / 2)), Math.max(0, Math.min(m.height - h, x.y * e - h / 2)), w, h); } };
 // Lo hallado r se pone a lo leído n: si es del albarán conserva su nombre por dentro (y su fecha); si no, pasa a llamarse como en internet
 function ponFicha(n, r, nom, otros, aMano) {
-  const fi = z => ({ n: z.n, f: z.foto || '', l: (Internet.de(n) || {}).l || n, o: r.o || [], ...(z.c ? { c: z.c } : {}), ...(z.d && !aMano ? { d: true } : {}), ...(aMano ? { m: 1 } : {}) });
+  const a0 = (Internet.de(n) || {}).a, fi = z => ({ n: z.n, f: z.foto || '', l: (Internet.de(n) || {}).l || n, ...(a0 ? { a: a0 } : {}), o: r.o || [], ...(z.c ? { c: z.c } : {}), ...(z.d && !aMano ? { d: true } : {}), ...(aMano ? { m: 1 } : {}) });
   if (nom.includes(n)) { Internet.pon(n, fi(r)); return n; }
   let z = r; if (otros.includes(r.n) && !aMano) { const q = (r.o || []).find(y => !otros.includes(y.n) && y.n !== r.n && Internet.nota(n, y.n) > .55); if (!q) return null; z = { ...q, d: true }; }
   const p = z.d && !aMano ? {} : Estante.propone(z.n, nom), k = p.si && !otros.includes(p.si) ? p.si : z.n; Internet.pon(k, fi(z)); return k;
@@ -249,7 +294,7 @@ async function completa() {
       let r = null; try { r = await Internet.mejor(x.n, m && x.x != null && de === f.id ? cerca(m, x) : null); } catch (e) { }
       if (!r) { const v = ((luego.get(x.n) || {}).v || 0) + 1; luego.set(x.n, { v, t: Date.now() + Math.min(10, v) * 45000 }); ahora = ''; refresca(s); if (++mal > 3) { pausa = Date.now() + 60000; break; } continue; }
       mal = 0; if (!puede()) break; const g = Estante.actuales(s).find(y => y.id === f.id), l = g ? Estante.puestos(g.p) : [], nom = conocidos(), y = l.find(y => y.n === x.n); if (!y) continue;
-      const k = r.n ? ponFicha(x.n, r, nom, l.filter(z => z !== y).map(z => z.n)) : null; if (!k) { Internet.pon(x.n, { no: 2, o: r.o }); } else { y.n = k; await apuntaFoto(s, g, l, Estante.puestos(g.n)); cam = true; const z = document.querySelector('.prod'); if (z && z.dataset.n === x.n && !$('#velo').hidden && !(document.activeElement && document.activeElement.tagName === 'INPUT')) vuelveA(s, k); }
+      const k = r.n ? ponFicha(x.n, r, f.q ? [...nom, x.n] : nom, l.filter(z => z !== y).map(z => z.n)) : null; if (!k) { Internet.pon(x.n, { no: 2, o: r.o }); } else { y.n = k; await apuntaFoto(s, g, l, Estante.puestos(g.n)); cam = true; const z = document.querySelector('.prod'); if (z && z.dataset.n === x.n && !$('#velo').hidden && !(document.activeElement && document.activeElement.tagName === 'INPUT')) vuelveA(s, k); }
       ahora = ''; refresca(s);
     }
   } finally { if (m) m.close(); completando = false; ahora = ''; if (cam && $('#velo').hidden) enMapa() ? pintaMapa() : pinta(); }
@@ -271,14 +316,14 @@ async function buscaGoogle(q) {
 }
 /* ----- códigos de barras: con la foto del código sale el producto, con su nombre y su imagen ----- */
 let alCodigo = null;
-function escanea({ tit, uno, al, volver, pre = [], vivo }) {
+function escanea({ tit, uno, al, volver, pre = [], vivo, directo, fecha }) {
   const L = [], C = el('div', 'escaner'), I = campo({ placeholder: 'O escribe el número', inputMode: 'numeric', maxLength: 16, enterKeyHint: 'search' }), M = el('p', 'nota'), viva = () => C.isConnected && !$('#velo').hidden, Z = el('div'), listos = () => L.filter(x => x.n), fin = bot('', 'fuerte', () => { const l = listos(); if (l.length) { fin.disabled = true; localStorage.removeItem('lecturas'); al(uno ? l[0] : l); } }); I.setAttribute('aria-label', 'Número del código de barras');
   const dib = () => {
     if (!viva()) return; Z.replaceChildren(...L.map(x => {
       const q = el('div', 'cen'), f = el('div', 'fila'); if (x.foto) { const i = el('img', 'cara'); i.src = x.foto; i.alt = ''; i.referrerPolicy = 'no-referrer'; i.onerror = () => i.remove(); f.append(i); } f.append(q);
       if (!x.est || x.est === 'busca') q.append(el('b', 'buscando', 'Buscando…')); else if (x.n && !x.mano) q.append(el('b', '', x.n)); else {
         const N = campo({ value: x.n || '', placeholder: 'Escribe el nombre', maxLength: 78, autocapitalize: 'characters' }); N.oninput = () => { x.n = limpio(N.value); pie(); }; N.setAttribute('list', 'sabidos'); x.mano = true; q.append(el('span', 'comp', x.est === 'red' ? 'No hay respuesta de internet.' : 'No está en las bases de datos.'), N, el('div', 'ops', ...(x.est === 'red' ? [bot('Probar otra vez', '', () => busca(x))] : []), bot('🔍 Buscarlo en Google', '', () => google(x)), bot('📷 Foto del envase', '', () => envase(x))));
-      } q.append(el('span', 'alb', 'Código ' + x.c)); if (uno && x.n && L.length > 1) q.append(bot('Es este', 'fuerte', () => al(x))); f.append(equis(x.n || x.c, () => { L.splice(L.indexOf(x), 1); dib(); })); return f; })); pie();
+      } q.append(el('span', 'alb', 'Código ' + x.c)); if (fecha && x.n) q.append(el('div', 'ops', bot('📅 Ponerle fecha', '', () => { L.splice(L.indexOf(x), 1); pie(); fecha(x); }))); if (uno && x.n && L.length > 1) q.append(bot('Es este', 'fuerte', () => al(x))); f.append(equis(x.n || x.c, () => { L.splice(L.indexOf(x), 1); dib(); })); return f; })); pie();
   };
   const google = async x => { const r = await buscaGoogle(x.c); if (r) { x.n = r.n || x.n; x.foto = r.foto; x.mano = !x.n; dib(); } return r; };
   // los que no están en ninguna base, uno detrás de otro: se toca la foto buena y se abre el siguiente
@@ -286,8 +331,8 @@ function escanea({ tit, uno, al, volver, pre = [], vivo }) {
   // del envase sale la foto, y el nombre se lee; se repasa a mano
   const envase = x => { const I2 = $('#inCod'), antes = alCodigo; alCodigo = async fs => { alCodigo = antes; M.textContent = 'Leyendo el envase…'; try { const b = await Fotos.achica(fs[0], 1600, .85), m = await createImageBitmap(b), k = 240 / Math.max(m.width, m.height), c = el('canvas'); c.width = Math.round(m.width * k); c.height = Math.round(m.height * k); c.getContext('2d').drawImage(m, 0, 0, c.width, c.height); m.close(); x.foto = c.toDataURL('image/jpeg', .7); if (!x.n) { const v = Estante.deCaja(Estante.escribe(await leeCaja(b)), conocidos(), Datos.lee('alias', {})); x.n = limpio(v.n || v.t || '').slice(0, 78); } x.mano = true; } catch (e) { tosta('No he podido leer la foto'); } if (viva()) { M.textContent = x.n ? 'Repasa el nombre que he leído.' : 'No leo el nombre. Escríbelo tú.'; dib(); } }; I2.click(); };
   const falta = bot('', 'lupa', todos), sab = el('datalist'); sab.id = 'sabidos'; sab.append(...conocidos().map(n => { const o = el('option'); o.value = n; return o; }));
-  const pie = () => { const g = L.filter(x => !x.n && x.est === 'no').length; falta.hidden = g < 2; falta.textContent = `🔍 Buscar en Google los ${g} que faltan, seguidos`; if (!uno) L.length ? Datos.pon('lecturas', { tit, cs: L.map(x => x.c) }) : localStorage.removeItem('lecturas'); const n = listos().length; /* lo leído no se pierde aunque se cierre la app */ fin.hidden = !n || uno && L.length > 1; fin.textContent = uno ? 'Usar este' : n === 1 ? 'Añadir 1 producto' : `Añadir ${n} productos`; };
-  const busca = async x => { x.est = 'busca'; dib(); const k = Internet.porCodigo(x.c, conocidos()), f = k && Internet.de(k); if (f && f.n) { x.n = f.n; x.foto = f.f; x.est = 'ok'; x.mano = false; return dib(); } try { const r = await Internet.codigo(x.c); x.est = r && r.n ? 'ok' : 'no'; if (r) { x.n = r.n; x.foto = r.foto; } x.mano = !x.n; } catch (e) { x.v = (x.v || 0) + 1; if (x.v % 3 && navigator.onLine !== false) { await new Promise(s => setTimeout(s, 3000)); return busca(x); } x.est = 'red'; } dib(); };
+  const pie = () => { const g = L.filter(x => !x.n && x.est === 'no').length; falta.hidden = g < 2; falta.textContent = `🔍 Buscar en Google los ${g} que faltan, seguidos`; if (!uno) L.length ? Datos.pon('lecturas', { tit, cs: L.map(x => x.c) }) : localStorage.removeItem('lecturas'); const n = listos().length; /* lo leído no se pierde aunque se cierre la app */ fin.hidden = !n || uno && L.length > 1; fin.textContent = directo ? 'Poner la fecha' : uno ? 'Usar este' : n === 1 ? 'Añadir 1 producto' : `Añadir ${n} productos`; };
+  const busca = async x => { x.est = 'busca'; dib(); const k = Internet.porCodigo(x.c, conocidos()), f = k && Internet.de(k); if (f && f.n) { x.n = f.n; x.foto = f.f; x.est = 'ok'; x.mano = false; dib(); if (directo && viva() && L.length === 1) al(x); return; } try { const r = await Internet.codigo(x.c); x.est = r && r.n ? 'ok' : 'no'; if (r) { x.n = r.n; x.foto = r.foto; } x.mano = !x.n; } catch (e) { x.v = (x.v || 0) + 1; if (x.v % 3 && navigator.onLine !== false) { await new Promise(s => setTimeout(s, 3000)); return busca(x); } x.est = 'red'; } dib(); if (directo && x.est === 'ok' && x.n && viva() && L.length === 1) al(x); };
   const mete = cs => { const n = cs.filter(c => !L.some(x => x.c === c)).map(c => ({ c })); L.unshift(...n); if (cs.length && !n.length) M.textContent = 'Ese código ya está.'; dib(); return (async () => { for (const x of n) await busca(x); return n.length === 1 ? n[0].n : ''; })(); };
   const sigue = () => Codigos.vivo({ uno, tiene: c => L.some(x => x.c === c), al: c => { if (uno) L.length = 0; return mete([c]); }, fin: async n => {
     if (uno || !L.length) return; const t0 = Date.now(); M.textContent = 'Terminando de buscar los nombres…'; while (viva() && L.some(x => x.est === 'busca' || !x.est) && Date.now() - t0 < 12000) await new Promise(s => setTimeout(s, 150)); if (!viva()) return; const k = L.filter(x => !x.n).length;
@@ -332,6 +377,7 @@ function verProducto(s, n, quitaDe) {
   if (mio) {
     if (fi && fi.d) pon('✔ Sí, es ese', async () => { Internet.pon(n, { ...fi, d: false, m: 1 }); await ponEnMueble(s, n); otra(); });
     pon(buscandoF === n ? '🌐 Buscando…' : fi && fi.f ? '🌐 Buscar otra foto' : '🌐 Buscar en internet', () => buscandoF === n || busca());
+    pon('↔️ Cambiar de estantería', () => eligeSitios(n, async z => { for (const x of new Set([s, ...(Estante.donde(n) || [])])) if (!z.includes(x)) await quitaDeMueble(x, n); for (const x of z) await meteEnMueble(x, [n]); if (p) Datos.ponSitio([n], z); if (enMapa()) pintaMapa(); verSitio(z[0] || s); tosta(Internet.completo(n) + ': ' + donde(z)); }, () => otra(), [...new Set([s, ...(Estante.donde(n) || [])])]));
     pon('📊 Código de barras', () => escanea({ tit: 'Código de barras', uno: true, volver: () => otra(), al: async x => { const k = await ponEnMueble(s, n, { n: x.n || visible, foto: x.foto, c: x.c, o: fi && fi.o }); otra(k); } }));
     pon('🔍 Buscar en Google', async () => { const r = await buscaGoogle(limpio(N.value) || visible); if (r) { const k = await ponEnMueble(s, n, { n: r.n || limpio(N.value) || visible, foto: r.foto, o: fi && fi.o }); tosta('Puesta la foto. Repasa el nombre.'); otra(k); } });
     if (senalado) pon('📷 No sé qué es: Google con mi foto', () => recorte ? (mandaGoogle(recorte), pegaB.hidden = false, tosta('Copia allí el nombre y vuelve: aquí pulsa «Pegar el nombre»')) : tosta('Espera a que se abra tu foto'));
@@ -373,7 +419,7 @@ function senala(s, ids, desde, alSalir, cual) {
         if (x.x != null) { const k = el('div', 'cuadro' + (x.lee ? ' lee' : x.duda ? ' rojo' : '') + (x === foco ? ' foco' : ''), el('i', '', '' + (n + 1))); pon(x, k); Z.append(k); }
         const cen = el('div', 'cen'), fila = el('div', 'fila' + (x.duda && !x.lee ? ' roja' : ''), el('i', 'num', '' + (n + 1)), cen);
         const edita = () => { const c = campo({ value: Internet.completo(x.n) || (x.rep ? x.t + ' ' : x.t) || '', placeholder: '¿Qué producto es?', maxLength: 80, autocapitalize: 'characters', enterKeyHint: 'done' }); c.setAttribute('list', 'conocidos'); c.setAttribute('aria-label', `Nombre del número ${n + 1}`); c.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); c.blur(); } }; c.onblur = () => nombra(x, c.value); return c; };
-        if (x.lee) cen.append(el('span', 'leyendo', 'Leyendo…')); else if (x.duda) cen.append(el('b', '', x.rep ? `Ya hay otro ${x.t}. ¿Cuál es este?` : 'No lo leo bien. ¿Qué es?'), edita()); else { const fi = Internet.de(x.n), b = bot(fi && fi.n || x.n, 'nom', () => { const c = edita(); b.replaceWith(c); c.focus(); }); fila.insertBefore(cara(x.n, true)[0] || document.createTextNode(''), cen); cen.append(b); if (fi && fi.n && fi.n !== x.n) cen.append(el('span', 'alb', 'Albarán: ' + x.n)); if (fi && fi.d) cen.append(el('span', 'comp', 'Compruébalo: puede ser otro parecido')); if (x.web === 'busca' && x !== foco) cen.append(el('span', 'buscando', 'Buscando en internet…')); }
+        if (x.lee) cen.append(el('span', 'leyendo', 'Leyendo…')); else if (x.duda) cen.append(el('b', '', x.rep ? `Ya hay otro ${x.t}. ¿Cuál es este?` : 'No lo leo bien. ¿Qué es?'), edita()); else { const fi = Internet.de(x.n), b = bot(fi && fi.n || x.n, 'nom', () => { const c = edita(); b.replaceWith(c); c.focus(); }); fila.insertBefore(cara(x.n, true)[0] || document.createTextNode(''), cen); cen.append(b); if (fi && fi.n && fi.n !== x.n) cen.append(el('span', 'alb', 'Escrito: ' + x.n)); if (fi && fi.d) cen.append(el('span', 'comp', 'Compruébalo: puede ser otro parecido')); if (x.web === 'busca' && x !== foco) cen.append(el('span', 'buscando', 'Buscando en internet…')); }
         const O = x.lee || x.visto ? [] : x.ops || []; if (O.length) cen.append(el('span', 'pre', 'En el albarán puede ser:'), el('div', 'ops verdes', ...O.map(q => bot(q, '', () => nombra(x, q)))));
         if (!x.lee && x === foco) cen.append(panelRed(x)); else if (!x.lee) { const b = bot('🌐', 'mundo', () => { foco = x; pinta(); if (!x.web && Internet.falta(x.n)) enRed(x); }); b.setAttribute('aria-label', 'Buscar en internet ' + (x.n || 'este producto')); fila.append(b); }
         if (!x.lee) fila.append(equis(x.n || 'este recuadro', () => quita(x))); if (x.x != null) fila.firstChild.onclick = () => { foco = x; tam(Math.max(zoom, 1), x.x / 1000, x.y / 1000 / pr); pinta(); }; if (x === foco) F.push(fila); P2.push(fila);
@@ -440,13 +486,13 @@ function traeAqui(s) {
 }
 // Empezar de cero: fuera las fotos de los muebles, los nombres señalados y lo hallado en internet. La lista con fechas no se toca
 function vaciaInventario() {
-  const F = Fotos.vivas(x => x.t === 'm'), nf = F.filter(f => !f.q).length, N = new Set(F.flatMap(f => Estante.puestos(f.p)).filter(x => x.n !== '?').map(x => x.n)), v = Datos.vivos().length, D = el('div'), si = (t, d) => D.append(el('p', '', el('b', '', t + ' '), d));
-  si('Se borra' + (Gente.yo ? ' para todos:' : ':'), `${nf === 1 ? '1 foto' : nf + ' fotos'} de los muebles y ${N.size === 1 ? '1 producto apuntado' : N.size + ' productos apuntados'} en ellos, con sus nombres y sus imágenes de internet.`); si('Se queda:', `tu lista de caducidades (${v === 1 ? '1 producto' : v + ' productos'}), con sus fechas y su sitio aproximado, y los albaranes.`); D.append(el('p', 'ojo', 'No se puede deshacer.'));
-  const b = bot('Borrar todo', 'no', async () => { b.disabled = true; b.textContent = 'Borrando…'; for (const f of F) await Fotos.borra(f.id); Internet.vacia(); luego.clear(); localStorage.removeItem('alias'); localStorage.removeItem('mirados'); cierra(); pintaMapa(); tosta('Inventario vacío'); });
+  const F = Fotos.vivas(x => x.t === 'm' && x.m !== 'cod'), nf = F.filter(f => !f.q).length, N = new Set(F.flatMap(f => Estante.puestos(f.p)).filter(x => x.n !== '?').map(x => x.n)), v = Datos.vivos().length, D = el('div'), si = (t, d) => D.append(el('p', '', el('b', '', t + ' '), d));
+  si('Se borra' + (Gente.yo ? ' para todos:' : ':'), `${nf === 1 ? '1 foto' : nf + ' fotos'} de los muebles y ${N.size === 1 ? '1 producto apuntado' : N.size + ' productos apuntados'} en ellos, con sus nombres y sus imágenes de internet.`); si('Se queda:', `tu lista de caducidades (${v === 1 ? '1 producto' : v + ' productos'}), con sus fechas y su sitio aproximado, los albaranes y los códigos de barras aprendidos.`); D.append(el('p', 'ojo', 'No se puede deshacer.'));
+  const b = bot('Borrar todo', 'no', async () => { b.disabled = true; b.textContent = 'Borrando…'; for (const f of F) await Fotos.borra(f.id); Internet.vacia(); Internet.trae(Fotos.vivas(x => x.m === 'cod').map(x => x.i)); luego.clear(); localStorage.removeItem('alias'); localStorage.removeItem('mirados'); cierra(); pintaMapa(); tosta('Inventario vacío'); });
   abre(el('h2', '', '¿Vaciar el inventario?'), D, el('div', 'bts', bot('Cancelar', '', cierra), b));
 }
 function fotosMapa(R) {
-  setTimeout(() => { if (Fotos.vivas(x => x.t === 'm').length && (!Gente.yo || Gente.yo.dueno) && !R.querySelector('.vaciar')) R.append(bot('🗑️ Vaciar el inventario', 'vaciar', vaciaInventario)); });
+  setTimeout(() => { if (Fotos.vivas(x => x.t === 'm' && x.m !== 'cod').length && (!Gente.yo || Gente.yo.dueno) && !R.querySelector('.vaciar')) R.append(bot('🗑️ Vaciar el inventario', 'vaciar', vaciaInventario)); });
   const n = conFoto().length, pr = Plano.sitios.filter(s => sinNombres(s).length);
   R.append(el('section', 'grupo gris fotosT', el('h2', '', el('span', '', `📷 Fotos de la tienda (${n} de ${Plano.sitios.length})`)), el('p', 'nota', 'Si algo ha cambiado de sitio, haz una foto nueva: tocas en el plano qué mueble es, haces las que necesites y luego señalas los nombres foto a foto. Que no salgan clientes. Para ver las que hay, toca el mueble en el mapa.'), bot('📷 Hacer foto de un mueble', 'lupa', eligeFoto), pr.length ? bot(`✏️ Faltan los nombres en ${pr.length === 1 ? Plano.nombre(pr[0]) : pr.length + ' muebles'}`, 'lupa', () => verSitio(pr[0])) : '', n ? bot('Enviar las fotos en un PDF', 'lupa', mandaAlbum) : ''));
 }
@@ -458,11 +504,12 @@ async function mandaAlbum(e) {
 const binario = a => { const u = new Uint8Array(a); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return s; };
 // Tocar el mapa para decir dónde va un producto
 function elige(n, alElegir, alSalir, aqui) {
-  const m = el('div'), a = Datos.sitio(n), E = new Set(aqui ? [aqui] : a ? a.ss : []), listo = bot('', 'fuerte', () => alElegir([...E])), txt = el('p', 'elegido');
+  const m = el('div'), a = Datos.sitio(n), E = new Set(aqui ? [].concat(aqui) : a ? a.ss : []), listo = bot('', 'fuerte', () => alElegir([...E])), txt = el('p', 'elegido');
   const dib = () => { m.innerHTML = Plano.svg(Object.fromEntries([...E].map(x => [x, { g: 3, k: '✓' }])), { caras: true }); listo.disabled = !E.size; listo.textContent = E.size > 1 ? `Listo (${E.size} sitios)` : 'Listo'; txt.textContent = E.size ? '📍 ' + donde(Plano.VUELTA.filter(x => E.has(x))) : 'Nada marcado todavía'; };
   m.onclick = e => { const z = e.target.closest('[data-s]'); if (!z) return; const s = z.dataset.s; E.has(s) ? E.delete(s) : E.add(s); dib(); }; dib();
   abre(el('h2', '', '¿Dónde va?'), el('p', '', el('b', '', n), el('br'), 'Toca todos los muebles donde pueda estar. En las bandas del centro, toca el lado.'), m, txt, el('div', 'bts', bot('Cancelar', '', alSalir), listo));
 }
+const eligeSitios = (...a) => elige(...a);
 /* ---------- imprimir ---------- */
 const IMP = [['Caducado', p => p.f && grupo(p.f) === 0, true], ['Caduca hoy o mañana', p => p.f && grupo(p.f) === 1, true], ['Caduca en 30 días', p => p.f && grupo(p.f) === 2, false], ['Más adelante', p => p.f && grupo(p.f) === 3, false], ['Sin fecha, por revisar', p => !p.f, false]];
 const datosHoja = (g, orden) => {
@@ -596,6 +643,16 @@ async function repasa(r, blob, giro) {
   }
   m.close();
 }
+// Etiqueta de una caja: un solo producto. El nombre y la fecha se vuelven a leer ampliados, y la fecha del código de barras manda
+async function leeEtiqueta(o, blob) {
+  const z = Etiqueta.es(o, null) || !o.lineas.some(l => /ALBAR|DELIVERY/i.test(l.t)) && o.lineas.length < 90 ? (await Codigos.lee(blob).catch(() => [])).map(Codigos.fecha).find(Boolean) : ''; if (!Etiqueta.es(o, z ? { f: z } : null)) return null;
+  const e = Etiqueta.lee(o, z ? { f: z } : null, hoy()), m = await createImageBitmap(blob), g = (o.giro || 0) % 4, w = g % 2 ? m.height : m.width, h = g % 2 ? m.width : m.height, k0 = w / o.ancho;
+  const zoom = async (x, y, a, W, H, k) => { const cv = new OffscreenCanvas(Math.round(W * k), Math.round(H * k)), c = cv.getContext('2d'); c.imageSmoothingQuality = 'high'; c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.translate(cv.width / 2, cv.height / 2); c.scale(k, k); c.rotate(-a); c.scale(1 / k0, 1 / k0); c.translate(-x * k0, -y * k0); c.translate(w / 2, h / 2); c.rotate(g * Math.PI / 2); c.drawImage(m, -m.width / 2, -m.height / 2); return (await leeHoja(cv.transferToImageBitmap(), () => { }, true)).sort((p, q) => p.y - q.y || p.x - q.x); };
+  let n = e.n, s = e.s, f = e.f, bien = e.bien;
+  try { if (e.l) { const l = e.l, r = await zoom(l.x, l.y, l.a || 0, l.w + l.h * 2, l.h * 1.7, Math.min(3, 64 / l.h)), t = r.filter(q => q.s > .6).sort((p, q) => p.x - q.x), v = Etiqueta.limpia(t.map(q => q.t).join(' ')), sv = t.length ? Math.min(...t.map(q => q.s)) : 0; if (v.length > 4 && sv >= s - .03) { n = v; s = sv; } } } catch (x) { }
+  try { if (!z && e.lf) { const l = e.lf, D = !!Etiqueta.fechaDe(l.t), V = D ? [[l.x, l.y, l.w + l.h * 3, l.h * 2.4]] : [[Math.min(o.ancho * .75, l.x + l.w * .5 + l.h * 4), l.y, l.h * 16, l.h * 4], [l.x + l.w * .25, l.y, l.w * .7, l.h * 4]]; let d = null; for (const [x, y, W, H] of V) { for (const q of await zoom(x, y, l.a || 0, W, H, Math.min(4, 60 / l.h))) { const u = Etiqueta.fechaDe(q.t); if (u && (!d || u.bien && !d.bien)) d = u; } if (d) break; } if (d) { if (!f || d.bien && !Etiqueta.fechaDe(l.t).bien) { f = d.f; bien = false; } else bien = bien && d.f === f; } } } catch (x) { }
+  m.close(); const N = e.l || o.lineas[0], caj = l => l && { ...l, x: l.x * k0, y: l.y * k0, w: l.w * k0, h: l.h * k0 }; return { etiqueta: true, ref: null, pag: null, de: null, sueltas: [], abierta: -1, prods: [{ n, f, etq: true, dudN: !n || s < .85, dudF: !!f && !bien, falta: !f, color: false, l: caj((!f || !bien) && e.lf || N), v: 0 }] };
+}
 // Clics de bolígrafo: cada uno es del renglón donde tiene la punta
 async function miraClics(r, blob, giro, ver) {
   const z = r.zona, F = r.prods.filter(p => p.r); if (r.control || !z || !F.length || z.b - z.a < z.T * 2) return [];
@@ -616,8 +673,9 @@ async function lectura() {
       const b = await h.saca(), c = new OffscreenCanvas(b.width, b.height); c.getContext('2d').drawImage(b, 0, 0);
       const blob = await c.convertToBlob({ type: 'image/jpeg', quality: .8 });
       const o = await leeHoja(b, p => { h.p = p; const i = document.querySelector(`[data-h="${h.id}"] i`); if (i) i.style.width = p * 100 + '%'; });
-      h.r = Alb.hoja(o, hoy(), Datos.nombres); await repasa(h.r, blob, o.giro); await miraClics(h.r, blob, o.giro).catch(() => { }); h.r.giro = o.giro; h.est = 'ok';
+      const et = await leeEtiqueta(o, blob); h.r = et || Alb.hoja(o, hoy(), Datos.nombres); if (!et) await repasa(h.r, blob, o.giro); await miraClics(h.r, blob, o.giro).catch(() => { }); h.r.giro = o.giro; h.est = 'ok';
       if (h.r.pag) h.nom = `Hoja ${h.r.pag}` + (h.r.ref ? ` · albarán ${h.r.ref}` : '');
+      if (et) h.nom = 'Etiqueta de caja';
       if (h.r.control) h.nom = 'Control de caducidades' + (h.r.control.mes ? ' · ' + new Date(h.r.control.an, h.r.control.mes - 1, 1).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }) : '');
       if (!h.r.prods.length && !h.r.sueltas.length) { h.est = 'mal'; h.err = 'No he encontrado productos. Prueba con más luz y la hoja entera.'; }
       else if (hojas.includes(h)) fotos.set(h.id, blob);
@@ -670,7 +728,9 @@ async function verHoja(p) {
 const arregla = async p => ficha({ tit: p.f ? 'Corregir producto' : 'Poner fecha', n: p.n, f: p.f || '', foto: p.mano ? null : await recorte(p), hojaDe: p.mano || !fotos.has(p.h.id) ? null : p, nota: p.q[0], alGuardar: r => { if (p.mano) { Object.assign(dec.mano.find(m => m.k === p.k), r); guardaBorrador(); pintaRev(); } else decide(p, { ...r, llego: true }); } });
 const listos = P => P.filter(p => !p.fuera && !p.ret && !p.ya && !p.q.length && p.llego !== false && p.n && p.f);
 const pend = P => P.filter(p => p.com && !p.fuera && !p.ret && !p.f && p.llego !== false && !p.q.length);
-const dudas = P => P.filter(p => !p.fuera && !p.ret && !p.ya && (p.q.length || p.llego === false && (!p.sin || p.com)));
+const dudas = P => P.filter(p => !p.fuera && !p.ret && !p.ya && p.llego !== false && p.q.length);
+// En una hoja con marcas, lo que no lleva ni clic ni subrayado no ha venido
+const sinMarca = P => P.filter(p => !p.fuera && !p.ret && !p.ya && p.llego === false);
 
 function pintaRev() {
   if ($('#revision').hidden) return;
@@ -679,7 +739,7 @@ function pintaRev() {
     if (h.est === 'lee') { const i = el('i'); i.style.width = (h.p || 0) * 100 + '%'; e.append(i); } else e.append(equis(h.nom, () => { hojas = hojas.filter(x => x !== h); fotos.delete(h.id); guardaBorrador(); if (!hojas.length && !(dec.mano || []).length) { borraPedido(); ver(false); } else pintaRev(); }));
     return e;
   }));
-  const { P, repetidas, cuentas } = pedido(), R = $('#rev'), D = dudas(P), Li = listos(P).sort((a, b) => a.f < b.f ? -1 : a.f > b.f ? 1 : 0), Q = pend(P), S = P.filter(p => p.sin && !p.com && !p.fuera), Y = P.filter(p => p.ya && !p.fuera), ocu = hojas.some(h => h.est === 'cola' || h.est === 'lee');
+  const { P, repetidas, cuentas, notas } = pedido(), R = $('#rev'), NV = sinMarca(P), D = dudas(P), Li = listos(P).sort((a, b) => a.f < b.f ? -1 : a.f > b.f ? 1 : 0), Q = pend(P), S = P.filter(p => p.sin && !p.com && !p.fuera && p.llego !== false), Y = P.filter(p => p.ya && !p.fuera), ocu = hojas.some(h => h.est === 'cola' || h.est === 'lee');
   R.replaceChildren(); if (repetidas) R.append(el('p', 'nota', 'Había una hoja repetida y solo la cuento una vez.'));
   // mientras queden hojas por leer no se pregunta nada: muchas dudas se arreglan solas al leer la siguiente
   if (ocu) { const n = hojas.filter(h => h.est === 'cola' || h.est === 'lee').length; R.append(el('p', 'ojo', `${n > 1 ? `Quedan ${n} hojas` : 'Queda 1 hoja'} por leer. Al terminar te pregunto lo que no esté claro.`)); D.length = 0; Q.length = 0; }
@@ -694,7 +754,7 @@ function pintaRev() {
     const s = el('section', 'grupo nar', el('h2', '', el('span', '', `${tit} (${DD.length})`)));
     for (const p of DD) {
       const e = el('div', 'duda'), im = el('img'), hayF = fotos.has(p.h && p.h.id); im.hidden = true; im.alt = 'Trozo del albarán'; im.onclick = () => verHoja(p); if (p.q.length) recorte(p).then(u => { if (u) { im.src = u; im.hidden = false; } });
-      e.append(im, el('b', '', p.n || 'Sin nombre'), ' ', el('span', '', p.f ? bonita(p.f) : 'sin fecha'), el('p', '', p.q.length ? p.q.join(' ') : 'No está marcado en la hoja. ¿Ha llegado?'));
+      e.append(im, el('b', '', p.n || 'Sin nombre'), ' ', el('span', '', p.f ? bonita(p.f) : 'sin fecha'), el('p', '', p.q.join(' ')));
       if (hayF) e.append(bot('🔍 Ver en el albarán', 'lupa', () => verHoja(p)));
       if (p.q.length) { const b = el('div', 'bts'); if (p.n && p.f) b.append(bot('Está bien', 'si', () => decide(p, { ok: true, llego: true }))); b.append(bot(p.sinNombre ? 'Escribir nombre' : p.f ? 'Corregir' : 'Poner fecha', '', () => arregla(p)), bot(p.manu ? 'Quitar' : 'No ha venido', 'no', () => saca(p))); if (p.n && !p.f) b.append(bot('Dejar sin fecha', '', () => decide(p, { sinF: true, llego: true }))); e.append(b); }
       else e.append(el('div', 'bts', bot('Sí', 'si', () => decide(p, { llego: true })), bot('No', 'no', () => saca(p))));
@@ -715,6 +775,12 @@ function pintaRev() {
     R.append(s);
   }
   if (Y.length) { const s = el('section', 'grupo gris', el('h2', '', el('span', '', `Ya estaban en la lista (${Y.length})`))); for (const p of Y) s.append(el('div', 'p', el('div', 'd', el('b', '', p.n), el('span', '', bonita(p.f))))); R.append(s); }
+  if (NV.length && !ocu) {
+    const s = el('section', 'grupo gris', el('h2', '', el('span', '', `Sin marcar: no han venido (${NV.length})`))); s.append(el('p', 'nota dentro', 'No llevan ni clic ni subrayado en la hoja, así que no se guardan. Si alguno ha venido, tócalo.'));
+    for (const p of NV) { const d = bot('', 'd', () => { decide(p, { llego: true }); tosta('Añadido: ' + p.n); }); d.append(el('b', '', p.n), el('span', '', (p.f ? bonita(p.f) : 'sin fecha') + ' · toca si ha venido')); s.append(el('div', 'p', d)); }
+    if (NV.length > 2) s.append(bot('Han venido todos', 'lupa', () => { for (const p of NV) dec[p.k] = { ...dec[p.k], llego: true }; guardaBorrador(); pintaRev(); })); R.append(s);
+  }
+  if (notas && notas.length && !ocu) for (const n of notas) R.append(el('p', 'nota', n.sinN ? `En la hoja${n.pag ? ' ' + n.pag : ''} hay una línea${n.f ? ' con fecha ' + bonita(n.f) : ''} cuyo nombre no se lee, y no la he añadido. Si es un producto, haz otra foto más de cerca o añádelo a mano.` : `Arriba de la hoja${n.pag ? ' ' + n.pag : ''} hay una fecha suelta (${bonita(n.f)}): es del último producto de la hoja ${n.pagA || 'anterior'}. Si añades esa hoja, se pone sola.`));
   const X = P.filter(p => p.ret && !p.fuera);
   if (X.length) {
     const s = el('section', 'grupo gris', el('h2', '', el('span', '', `Tachados: retirados, no se guardan (${X.length})`)));
@@ -738,9 +804,14 @@ const sinVer = c => c ? c.av.filter(a => !(dec.vistos || {})[a.k]) : [];
 async function guardaHojas(o, k, bs) { // queda apuntado quién ha subido el pedido, con sus hojas
   try { await Fotos.anade({ id: o, t: 'p', k, h: bs.length }); for (const b of bs) await Fotos.anade({ t: 'a', o }, await Fotos.achica(b, 1700, .62)); pinta(); } catch (e) { }
 }
+// El código del albarán (885909) puede venir también en la hoja de la estantería: con él se sabe el sitio aunque el nombre no se parezca
+function enlaza(P) {
+  const M = Datos.lee('codAlb', {}), E = {}; for (const s of Plano.sitios) for (const f of Estante.actuales(s)) for (const x of Estante.puestos(f.p)) { const a = (Internet.de(x.n) || {}).a; if (a) (E[a] = E[a] || new Set()).add(s); }
+  for (const p of P) if (p.cl) { M[p.cl] = p.n; if (E[p.cl] && !(Estante.donde(p.n) || []).length) Datos.ponSitio([p.n], [...E[p.cl]]); } Datos.pon('codAlb', M);
+}
 function guardaPedido() {
   const { P, cuentas } = pedido(), mal = sinVer(cuentas), L = listos(P), D = dudas(P), Q = pend(P).filter(p => !Datos.existe(p.n, ''));
-  const f = () => { for (const p of [...L, ...Q]) Datos.ponFam(p.n, p.fam); const lote = Fotos.nuevoId(), ids = Datos.anade([...L, ...Q].map(p => ({ n: p.n, f: p.f || '', o: lote }))); guardaHojas(lote, ids.length, hojas.map(h => fotos.get(h.id)).filter(Boolean)); borraPedido(); ver(false); tosta(Q.length ? `Guardados. ${Q.length} sin fecha por revisar` : `${L.length} productos guardados`, () => { Datos.quita(ids, true); pinta(); }); };
+  const f = () => { enlaza([...L, ...Q]); for (const p of [...L, ...Q]) Datos.ponFam(p.n, p.fam); const lote = Fotos.nuevoId(), ids = Datos.anade([...L, ...Q].map(p => ({ n: p.n, f: p.f || '', o: lote }))); guardaHojas(lote, ids.length, hojas.map(h => fotos.get(h.id)).filter(Boolean)); borraPedido(); ver(false); tosta(Q.length ? `Guardados. ${Q.length} sin fecha por revisar` : `${L.length} productos guardados`, () => { Datos.quita(ids, true); pinta(); }); };
   const paso2 = () => {
     if (!Q.length) return f();
     abre(el('h2', '', Q.length > 1 ? `Tienes ${Q.length} productos sin fecha` : 'Tienes un producto sin fecha'), el('p', '', 'Mira la fecha en el envase y ponla a mano.'), el('ul', 'nombres', ...Q.map(p => el('li', '', p.n))),
@@ -806,7 +877,7 @@ function verYo() {
 const elDia = t => new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
 function verPersonas() {
   const g = Object.entries(Gente.gente).filter(([, x]) => !x.x).sort((a, b) => !!a[1].b - !!b[1].b || a[1].d - b[1].d), f = nota(), L = el('div', 'gente');
-  for (const [u, x] of g) { const b = bot('', x.b ? 'fuera' : '', () => verPersona(u)), k = Fotos.vivas(y => y.u === u && y.t !== 'a').length; b.append(el('b', '', x.n), el('span', '', (x.b ? 'Sin acceso' : u === Gente.yo.uid ? 'Expendedor (tú)' : 'Expendedor · entró el ' + elDia(x.d)) + (k ? ` · ${k} ${k > 1 ? 'subidas' : 'subida'}` : ''))); L.append(b); }
+  for (const [u, x] of g) { const b = bot('', x.b ? 'fuera' : '', () => verPersona(u)), k = Fotos.vivas(y => y.u === u && y.t !== 'a' && y.m !== 'cod').length; b.append(el('b', '', x.n), el('span', '', (x.b ? 'Sin acceso' : u === Gente.yo.uid ? 'Expendedor (tú)' : 'Expendedor · entró el ' + elDia(x.d)) + (k ? ` · ${k} ${k > 1 ? 'subidas' : 'subida'}` : ''))); L.append(b); }
   const c = bot(Gente.yo.cerrada ? 'No entra gente nueva · Abrir' : 'Puede entrar gente nueva · Cerrar', '', () => prueba(c, f, async () => { await Gente.cerrada(!Gente.yo.cerrada); verPersonas(); }));
   abre(el('h2', '', 'Personas'), Gente.estado === 'ok' ? '' : el('p', '', 'Sin conexión: puede faltar lo último.'), L, f, ...uno(bot('Invitar a un compañero', 'fuerte', invita), bot('Quién ha subido qué', '', () => subidas()), c, bot('Mi clave para entrar en otro móvil', '', verMiClave), bot('Cerrar', '', cierra)));
 }
@@ -844,7 +915,7 @@ for (const i of ['#inFoto', '#inGal', '#inArch']) $(i).onchange = e => { const f
 function otraFoto() { const n = hojas.filter(h => h.est !== 'mal').length; abre(el('h2', '', n > 1 ? `Llevas ${n} hojas` : 'Hoja hecha'), el('p', '', '¿Hay más hojas en este pedido? Mientras, voy leyendo.'), el('div', 'bts', bot('Ya están todas', '', cierra), bot('Hacer otra', 'fuerte', () => { cierra(); $('#inFoto').click(); }))); }
 $('#rFoto').onclick = () => { const ir = i => () => { cierra(); $(i).click(); }; abre(el('h2', '', 'Añadir más hojas'), el('p', '', 'En la galería y en los archivos puedes elegir varias a la vez.'), el('div', 'bts', bot('Cámara', '', ir('#inFoto')), bot('Galería', '', ir('#inGal')), bot('Archivo', '', ir('#inArch')))); };
 $('#bMano').onclick = aMano; $('#busca').oninput = pinta; $('#ajustes').onclick = ajustes; $('#papelera').onclick = papelera; $('#borrador').onclick = () => ver(true); $('#rVolver').onclick = () => ver(false); $('#rGuarda').onclick = guardaPedido;
-$('#verMapa').onclick = () => abreMapa(true); $('#mVolver').onclick = () => abreMapa(false); $('#copia').onclick = copiaVentana; $('#imprimir').onclick = imprimir; $('#subidas').onclick = subidas; for (const i of ['#inCod', '#inCodG']) $(i).onchange = e => { const l = [...e.target.files]; e.target.value = ''; if (l.length && alCodigo) alCodigo(l); }; for (const i of ['#inMueble', '#inMuebleG']) $(i).onchange = e => { const f = [...e.target.files]; e.target.value = ''; entraMueble(f); }; $('#inCopia').onchange = e => { traeCopia(e.target.files[0]); e.target.value = ''; };
+$('#verMapa').onclick = () => abreMapa(true); $('#mVolver').onclick = () => abreMapa(false); $('#copia').onclick = copiaVentana; $('#imprimir').onclick = imprimir; $('#subidas').onclick = subidas; $('#fechaCod').onclick = () => ponFechas(null); for (const i of ['#inPapel', '#inPapelC']) $(i).onchange = e => { const l = [...e.target.files]; e.target.value = ''; subePapel(l); }; for (const i of ['#inCod', '#inCodG']) $(i).onchange = e => { const l = [...e.target.files]; e.target.value = ''; if (l.length && alCodigo) alCodigo(l); }; for (const i of ['#inMueble', '#inMuebleG']) $(i).onchange = e => { const f = [...e.target.files]; e.target.value = ''; entraMueble(f); }; $('#inCopia').onchange = e => { traeCopia(e.target.files[0]); e.target.value = ''; };
 $('#plano').onclick = e => { const z = e.target.closest('[data-s]'); if (z) verSitio(z.dataset.s); };
 window.atras = () => { if (!$('#visor').hidden) { if ($('#visor').cierra) { const c = $('#visor').cierra; $('#visor').cierra = null; c(); return true; } $('#visor').hidden = true; $('#visor').replaceChildren(); return true; } if (!$('#velo').hidden) { cierra(); return true; } if (enMapa()) { abreMapa(false); return true; } if (!$('#revision').hidden) { ver(false); return true; } return false; };
 { const b = Datos.lee('borrador', null); if (b && b.hojas) { hojas = b.hojas; dec = b.dec || {}; nH = b.nH || 99; } }

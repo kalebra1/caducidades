@@ -101,7 +101,7 @@ const Alb = (() => {
     const fams = izq.filter(l => letras(l.t) > 2 && uni.some(u => Math.abs(u.v - l.v) < T * .7) && !imp.some(p => Math.abs(p.v - l.v) < T * .5) && !/UN[IÍ1L]\.?$|KG/.test(l.t)).sort((a, b) => a.v - b.v);
     for (const p of prods) {
       const f = fams.find(l => l.v > p.v); p.fam = f ? f.t : null;
-      const c = C.find(l => Math.abs(l.v - p.v) < T * .75 && l.x < p.l.x - p.l.w / 2 && /^[A-ZÁÉÍÓÚ]{2}\W*(\d|$)/.test(l.t)); p.cod = c ? c.t.slice(0, 2) : null;
+      const c = C.find(l => Math.abs(l.v - p.v) < T * .75 && l.x < p.l.x - p.l.w / 2 && /^[A-ZÁÉÍÓÚ]{2}\W*(\d|$)/.test(l.t)); p.cod = c ? c.t.slice(0, 2) : null; const q = C.filter(l => Math.abs(l.v - p.v) < T * .75 && l.x < p.l.x).map(l => l.t.match(/(?<!\d)\d{6}(?!\d)/)).find(Boolean); p.cl = q ? q[0] : null;
     }
     const ult = prods[prods.length - 1], ab = ult && !ult.f && !ult.falta && !uni.some(u => u.v > ult.v) ? ult : null;
     const grupos = uni.map(l => ({ l, m: l.t.match(/(\d[\d.]*)\s*[UÚ]N/i) })).filter(g => g.m).map(({ l, m }) => { const f = fams.find(x => Math.abs(x.v - l.v) < T * .7); return { n: f ? f.t : '', u: +m[1].replace(/\./g, ''), v: l.v }; });
@@ -269,20 +269,20 @@ const Alb = (() => {
     const H = hojas.map((h, i) => ({ ...h, i, abierta: h.prods[h.abierta] || null })), av = [], ref1 = {};
     H.forEach(h => { h.o = h.ref ? (ref1[h.ref] = ref1[h.ref] ?? h.i) : h.i; });
     H.sort((a, b) => a.o - b.o || (a.pag || 0) - (b.pag || 0) || a.i - b.i);
-    const sinL = ({ l, ...s }) => s, vis = new Set(), ok = [];
+    const notas = [], sinL = ({ l, ...s }) => s, vis = new Set(), ok = [];
     for (const h of H) { const k = h.ref && h.pag ? h.ref + '/' + h.pag : null; if (k && vis.has(k)) { av.push({ k: 'rep', h }); continue; } if (k) vis.add(k); ok.push(h); }
     ok.forEach((h, i) => {
       const a = ok[i - 1], sigue = a && a.ref && a.ref === h.ref && (!a.pag || !h.pag || a.pag + 1 === h.pag);
       if (h.sueltas.length) {
         if (sigue && a.abierta) { Object.assign(a.abierta, sinL(h.sueltas[0])); a.abierta = null; h.sueltas.slice(1).forEach(s => a.prods.push({ ...a.prods[a.prods.length - 1], ...sinL(s) })); }
         else if (sigue && a.prods.length) h.sueltas.forEach(s => { const u = a.prods[a.prods.length - 1]; if (s.f !== u.f) a.prods.push({ ...u, ...sinL(s) }); });
-        else h.sueltas.forEach(s => h.prods.unshift({ n: '', f: s.f, dudN: true, dudF: s.dudF, color: true, sinNombre: true, l: s.l || null, pagA: h.pag > 1 ? h.pag - 1 : null }));
+        else h.sueltas.forEach(s => notas.push({ f: s.f, pag: h.pag, pagA: h.pag > 1 ? h.pag - 1 : null })); // una fecha sola no es un producto
       }
     });
     // si está la hoja siguiente y no empieza con una fecha suelta, es que ese producto no caduca
     ok.forEach((h, i) => { const b = ok[i + 1]; if (h.abierta && b && b.ref === h.ref && h.pag && b.pag === h.pag + 1 && b.prods.length) h.abierta = null; });
     ok.forEach((h, i) => { const b = ok[i + 1]; if (b && b.ref && b.ref === h.ref) for (const p of h.prods) if (!p.fam) p.fam = b.fam1 || null; });
-    const cuentas = comprueba(ok);
+    const cuentas = comprueba(ok); for (const h of ok) if (!h.control) h.prods = h.prods.filter(p => p.n || p.etq || ((p.f || p.cl) && notas.push({ f: p.f || '', pag: h.pag, sinN: true }), false));
     const P = [];
     for (const h of ok) {
       const marcas = h.control ? 0 : h.prods.filter(p => (p.color || p.clic) && !p.sinNombre).length;
@@ -291,17 +291,17 @@ const Alb = (() => {
         if (p.ret) { P.push({ n: p.n, f: p.f, q, ret: true, manu: true, llego: null, hoja: h.i, caja: caja(p.l), caja2: caja(p.l2) }); continue; }
         if (p.quiza) q.push('Parece tachado.');
         if (p.sinNombre) q.push(`Esta fecha es del último producto de la hoja ${p.pagA || 'anterior'}, que no está aquí. Añade esa hoja y se arregla solo, o mira en ella el nombre y escríbelo.`); else if (!p.n || p.dudN) q.push('No leo bien el nombre.');
-        if (!p.f && p === h.abierta) q.push(`La fecha está arriba del todo de la hoja ${h.pag ? h.pag + 1 : 'siguiente'}. Añade esa hoja y se arregla solo, o ponla tú.`); else if (!p.f && p.falta) q.push('No leo la fecha.');
+        if (!p.f && p === h.abierta) q.push(`La fecha está arriba del todo de la hoja ${h.pag ? h.pag + 1 : 'siguiente'}. Añade esa hoja y se arregla solo, o ponla tú.`); else if (!p.f && p.etq) q.push('En esta etiqueta no se ve la fecha de caducidad. Mírala en la caja y ponla.'); else if (!p.f && p.falta) q.push('No leo la fecha.');
         else if (p.doble) q.push('Aquí salen dos fechas seguidas. ¿Esta es de este producto o de otro?');
         else if (p.f && p.dudF) q.push('Comprueba la fecha.');
         else if (p.f && +p.f.slice(0, 4) - +hoy.slice(0, 4) > 9) q.push('Fecha muy lejana, compruébala.');
         else if (p.f && p.f < hoy) q.push('Esta fecha ya ha pasado, compruébala.');
         if (p.manu && !q.length) q.push('Comprueba el nombre y la fecha.');
         const sin = !p.f && !q.some(t => /fecha/i.test(t));
-        P.push({ n: p.n, f: p.f, fam: p.fam || null, q, manu: p.manu, sinNombre: !!p.sinNombre, cruza: !!p.sinNombre || p === h.abierta, sin, com: sin && !!p.n && comida(p, voc), llego: marcas ? !!(p.color || p.clic) : null, hoja: h.i, caja: caja(p.l), caja2: caja(p.l2) });
+        P.push({ n: p.n, f: p.f, cl: p.cl || null, fam: p.fam || null, q, manu: p.manu, sinNombre: !!p.sinNombre, cruza: !!p.sinNombre || p === h.abierta, sin, com: sin && !!p.n && comida(p, voc), llego: marcas ? !!(p.color || p.clic) : null, hoja: h.i, caja: caja(p.l), caja2: caja(p.l2) });
       }
     }
-    return { P, cuentas, repetidas: av.length, vacias: hojas.filter(h => !h.prods.length).length };
+    return { P, notas, cuentas, repetidas: av.length, vacias: hojas.filter(h => !h.prods.length).length };
   }
   return { clics, comida: (p, n = []) => comida(p, new Set(n.map(sinT))), fechaMano, mesDe, fecha, hoja, junta, limpia, endereza };
 })();

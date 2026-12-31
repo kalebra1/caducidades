@@ -1,0 +1,49 @@
+// Lee códigos de barras en una foto, en el propio móvil (zxing-wasm, licencia MIT). Solo se carga cuando hace falta
+const Codigos = (() => {
+  let carga = null;
+  const abre = () => carga = carga || new Promise((si, no) => { const s = document.createElement('script'); s.src = 'codigos/zxing.js'; s.onload = async () => { try { await ZXingWASM.prepareZXingModule({ overrides: { locateFile: () => 'codigos/zxing.wasm' }, fireImmediately: true }); si(ZXingWASM); } catch (e) { carga = null; no(e); } }; s.onerror = () => { carga = null; no(Error('lector')); }; document.head.append(s); });
+  /** El último número comprueba los demás: así no cuela uno mal leído. */
+  const vale = c => /^(\d{8}|\d{12,14})$/.test(c) && [...c].reverse().reduce((s, d, i) => s + d * (i % 2 ? 3 : 1), 0) % 10 === 0;
+  const limpia = c => { c = String(c || '').replace(/\D/g, ''); if (c.length === 12) c = '0' + c; if (c.length === 14 && c[0] === '0') c = c.slice(1); return vale(c) ? c : ''; };
+  // las cajas llevan un código largo con el producto (01) y, muchas veces, la caducidad (15) o (17)
+  const fechas = {}, aCodigo = x => { if (!/128/.test(x.format)) return limpia(x.text); const m = x.text.replace(/\s/g, '').match(/^\(01\)(\d{14})/), c = m ? limpia(m[1]) : '', f = Etiqueta.gs1De(x.text); if (c && f) fechas[c] = f; return c; };
+  /** De una caja, el código de la unidad que lleva dentro. */
+  const unidad = c => { if (c.length !== 14) return c; const b = c.slice(1, 13), s = [...b].reduce((t, d, i) => t + d * (i % 2 ? 3 : 1), 0); return b + (10 - s % 10) % 10; };
+  async function lee(f, leeNumeros) {
+    const m = await createImageBitmap(f), k = Math.min(1, 2600 / Math.max(m.width, m.height)), c = document.createElement('canvas'); c.width = Math.round(m.width * k); c.height = Math.round(m.height * k); const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(m, 0, 0, c.width, c.height); m.close();
+    const Z = await abre(), r = await Z.readBarcodes(g.getImageData(0, 0, c.width, c.height), { formats: ['EAN13', 'EAN8', 'UPCA', 'UPCE', 'ITF14', 'Code128'], tryHarder: true, tryRotate: true, tryInvert: false, maxNumberOfSymbols: 60 });
+    const L = r.filter(x => !x.error && x.text).sort((a, b) => a.position.topLeft.y - b.position.topLeft.y).map(aCodigo).filter(Boolean); if (L.length || !leeNumeros) return [...new Set(L)];
+    // si las rayas no se leen, los números que llevan debajo
+    const R = []; for (const l of await leeNumeros(c)) for (const z of l.replace(/[^\d ]/g, ' ').match(/\d(?: ?\d){7,13}/g) || []) { const v = limpia(z); if (v.length > 8) R.push(v); } return [...new Set(R)];
+  }
+  /** Lector en vivo, a pantalla completa. al(c) recibe cada código nuevo y devuelve la promesa de su nombre; tiene(c) dice si ya está; fin() al cerrar. */
+  async function vivo({ uno, tiene, al, fin }) {
+    const V = $('#visor'), v = el('video'), T = el('b', '', 'Acerca un código'), O = el('div', 'okgrande'), U = el('div', 'ultimos'), luz = bot('🔦 Luz', '', () => { enc = !enc; pista.applyConstraints({ advanced: [{ torch: enc }] }).catch(() => { }); luz.classList.toggle('fuerte', enc); });
+    let s = null, pista = null, enc = false, n = 0, vive = true, ult = '', visto = 0, cand = '', veces = 0, para = 0, son = null; v.muted = true; v.playsInline = true; v.autoplay = true; luz.hidden = true; O.hidden = true;
+    const sal = () => { if (!vive) return; vive = false; document.removeEventListener('visibilitychange', fuera); if (s) s.getTracks().forEach(t => t.stop()); if (son) son.close().catch(() => { }); V.hidden = true; V.cierra = null; V.replaceChildren(); fin(n); }, fuera = () => { if (document.hidden) sal(); };
+    V.replaceChildren(el('div', 'cab', T, bot('Cerrar', '', sal)), el('div', 'rollo vivo', v, el('div', 'mira')), U, el('div', 'herr', luz, bot(uno ? 'Volver' : '✔ Terminar', 'cierra', sal)), O); V.cierra = sal; V.hidden = false; document.addEventListener('visibilitychange', fuera);
+    const pita = bien => { try { if (navigator.vibrate) navigator.vibrate(bien ? 90 : [40, 60, 40]); const o = son.createOscillator(), g = son.createGain(); o.frequency.value = bien ? 1250 : 420; g.gain.value = .15; o.connect(g).connect(son.destination); o.start(); o.stop(son.currentTime + .12); } catch (e) { } };
+    const pon = (c, a, b, ms) => { O.className = 'okgrande ' + c; O.replaceChildren(el('i', '', c === 'bien' ? '✔' : '='), el('b', '', a), el('span', '', b)); O.hidden = false; para = Date.now() + ms; setTimeout(() => { if (Date.now() >= para - 20) O.hidden = true; }, ms); };
+    O.onclick = () => { para = 0; O.hidden = true; };
+    const coge = c => {
+      ult = c; visto = Date.now(); if (tiene(c)) { pita(false); return pon('ya', 'Ya lo tienes', 'Pasa al siguiente', 800); }
+      n++; pita(true); pon('bien', 'OK', c, 1100); T.textContent = n === 1 ? 'Llevas 1' : 'Llevas ' + n; const l = el('p', '', n + ' · ' + c); U.prepend(l); while (U.children.length > 3) U.lastChild.remove(); const mio = O.lastChild;
+      al(c).then(x => { l.textContent = l.textContent.split(' · ')[0] + ' · ' + (x || c + ' (sin nombre)'); if (x) mio.textContent = x; }); if (uno) setTimeout(sal, 700);
+    };
+    try { son = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { }
+    let Z; try {
+      if (!navigator.mediaDevices) throw Error('no'); [s, Z] = await Promise.all([navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } }).then(x => { if (!vive) x.getTracks().forEach(t => t.stop()); return s = x; }), abre()]); if (!vive) return;
+      pista = s.getVideoTracks()[0]; const q = pista.getCapabilities ? pista.getCapabilities() : {}; luz.hidden = !q.torch; if ((q.focusMode || []).includes('continuous')) pista.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => { }); v.srcObject = s; await v.play();
+    } catch (e) { sal(); return tosta(/NotAllowed|Permission/.test(e.name) ? 'El lector necesita permiso para usar la cámara' : 'No puedo abrir el lector. Usa «Cámara».'); }
+    const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
+    while (vive) {
+      const t0 = Date.now(); if (t0 < para || !v.videoWidth) { await new Promise(r => setTimeout(r, 40)); continue; }
+      const W = v.videoWidth, H = v.videoHeight, h = Math.round(H * (H > W ? .5 : .8)), k = Math.min(1, 1280 / W); c.width = Math.round(W * k); c.height = Math.round(h * k); g.drawImage(v, 0, (H - h) / 2, W, h, 0, 0, c.width, c.height);
+      let r = []; try { r = await Z.readBarcodes(g.getImageData(0, 0, c.width, c.height), { formats: ['EAN13', 'EAN8', 'UPCA', 'UPCE', 'ITF14', 'Code128'], tryHarder: true, tryRotate: true, tryInvert: false, maxNumberOfSymbols: 4 }); } catch (e) { }
+      if (!vive) break; const d = x => Math.hypot((x.position.topLeft.x + x.position.bottomRight.x - c.width) / 2, (x.position.topLeft.y + x.position.bottomRight.y - c.height) / 2), x = r.filter(x => !x.error).map(x => ({ c: aCodigo(x), d: d(x) })).filter(x => x.c).sort((a, b) => a.d - b.d)[0];
+      if (!x) { veces = 0; if (Date.now() - visto > 900) ult = ''; } else if (x.c === ult) visto = Date.now(); else { veces = x.c === cand ? veces + 1 : 1; cand = x.c; if (veces > 1) { veces = 0; coge(x.c); } }
+      await new Promise(r => setTimeout(r, Math.max(10, 90 - (Date.now() - t0))));
+    }
+  }
+  return { lee, vivo, vale, limpia, unidad, fecha: c => fechas[c] || '' };
+})();
