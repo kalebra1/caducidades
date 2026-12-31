@@ -298,7 +298,7 @@ const Alb = (() => {
         else if (p.f && p.f < hoy) q.push('Esta fecha ya ha pasado, compruébala.');
         if (p.manu && !q.length) q.push('Comprueba el nombre y la fecha.');
         const sin = !p.f && !q.some(t => /fecha/i.test(t));
-        P.push({ n: p.n, f: p.f, cl: p.cl || null, fam: p.fam || null, q, manu: p.manu, sinNombre: !!p.sinNombre, cruza: !!p.sinNombre || p === h.abierta, sin, com: sin && !!p.n && comida(p, voc), llego: marcas ? !!(p.color || p.clic) : null, hoja: h.i, caja: caja(p.l), caja2: caja(p.l2) });
+        P.push({ n: p.n, f: p.f, cl: p.cl || null, fam: p.fam || null, q, manu: p.manu, sinNombre: !!p.sinNombre, cruza: !!p.sinNombre || p === h.abierta, sin, com: sin && !!p.n && comida(p, voc), llego: marcas || h.zona && !p.etq ? !!(p.color || p.clic) : null, hoja: h.i, caja: caja(p.l), caja2: caja(p.l2) });
       }
     }
     return { P, notas, cuentas, repetidas: av.length, vacias: hojas.filter(h => !h.prods.length).length };

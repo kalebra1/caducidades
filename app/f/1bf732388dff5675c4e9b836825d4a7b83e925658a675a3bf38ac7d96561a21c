@@ -730,7 +730,7 @@ const listos = P => P.filter(p => !p.fuera && !p.ret && !p.ya && !p.q.length && 
 const pend = P => P.filter(p => p.com && !p.fuera && !p.ret && !p.f && p.llego !== false && !p.q.length);
 const dudas = P => P.filter(p => !p.fuera && !p.ret && !p.ya && p.llego !== false && p.q.length);
 // En una hoja con marcas, lo que no lleva ni clic ni subrayado no ha venido
-const sinMarca = P => P.filter(p => !p.fuera && !p.ret && !p.ya && p.llego === false);
+const sinMarca = P => P.filter(p => !p.fuera && !p.ret && !p.ya && p.llego === false && (!p.sin || p.com));
 
 function pintaRev() {
   if ($('#revision').hidden) return;
@@ -739,7 +739,7 @@ function pintaRev() {
     if (h.est === 'lee') { const i = el('i'); i.style.width = (h.p || 0) * 100 + '%'; e.append(i); } else e.append(equis(h.nom, () => { hojas = hojas.filter(x => x !== h); fotos.delete(h.id); guardaBorrador(); if (!hojas.length && !(dec.mano || []).length) { borraPedido(); ver(false); } else pintaRev(); }));
     return e;
   }));
-  const { P, repetidas, cuentas, notas } = pedido(), R = $('#rev'), NV = sinMarca(P), D = dudas(P), Li = listos(P).sort((a, b) => a.f < b.f ? -1 : a.f > b.f ? 1 : 0), Q = pend(P), S = P.filter(p => p.sin && !p.com && !p.fuera && p.llego !== false), Y = P.filter(p => p.ya && !p.fuera), ocu = hojas.some(h => h.est === 'cola' || h.est === 'lee');
+  const { P, repetidas, cuentas, notas } = pedido(), R = $('#rev'), NV = sinMarca(P), D = dudas(P), Li = listos(P).sort((a, b) => a.f < b.f ? -1 : a.f > b.f ? 1 : 0), Q = pend(P), S = P.filter(p => p.sin && !p.com && !p.fuera), Y = P.filter(p => p.ya && !p.fuera), ocu = hojas.some(h => h.est === 'cola' || h.est === 'lee');
   R.replaceChildren(); if (repetidas) R.append(el('p', 'nota', 'Había una hoja repetida y solo la cuento una vez.'));
   // mientras queden hojas por leer no se pregunta nada: muchas dudas se arreglan solas al leer la siguiente
   if (ocu) { const n = hojas.filter(h => h.est === 'cola' || h.est === 'lee').length; R.append(el('p', 'ojo', `${n > 1 ? `Quedan ${n} hojas` : 'Queda 1 hoja'} por leer. Al terminar te pregunto lo que no esté claro.`)); D.length = 0; Q.length = 0; }
@@ -762,6 +762,14 @@ function pintaRev() {
     }
     R.append(s);
   }
+  if (NV.length && !ocu) {
+    const s = el('section', 'grupo rojo', el('h2', '', el('span', '', `Comprobar si ha llegado (${NV.length})`))); s.id = 'comprobar'; s.append(el('p', 'nota dentro', 'No veo ni tic ni subrayado en estos, así que cuentan como que no han venido y no se guardan. Si alguno ha llegado, dale a «Sí».'));
+    for (const p of NV) {
+      const e = el('div', 'duda', el('b', '', p.n), ' ', el('span', '', p.f ? bonita(p.f) : 'sin fecha')); if (fotos.has(p.h && p.h.id)) e.append(bot('🔍 Ver en el albarán', 'lupa', () => verHoja(p)));
+      e.append(el('div', 'bts', bot('Sí, ha llegado', 'si', () => { decide(p, { llego: true }); tosta('Añadido: ' + p.n); }), bot('No ha venido', 'no', () => saca(p)))); s.append(e);
+    }
+    if (NV.length > 1) s.append(el('div', 'bts dentro', bot('Han llegado todos', '', () => { for (const p of NV) dec[p.k] = { ...dec[p.k], llego: true }; guardaBorrador(); pintaRev(); }), bot('No ha venido ninguno', '', () => { for (const p of NV) dec[p.k] = { ...dec[p.k], fuera: true }; guardaBorrador(); pintaRev(); }))); R.append(s);
+  }
   if (Q.length) {
     const s = el('section', 'grupo azul', el('h2', '', el('span', '', `Comida sin fecha: revisar (${Q.length})`))); s.id = 'sinfecha';
     s.append(el('p', 'nota dentro', 'Tienes estos productos sin fecha. Tócalos para ponerla. Si la dejas para luego, se quedan apuntados como pendientes.'));
@@ -775,11 +783,6 @@ function pintaRev() {
     R.append(s);
   }
   if (Y.length) { const s = el('section', 'grupo gris', el('h2', '', el('span', '', `Ya estaban en la lista (${Y.length})`))); for (const p of Y) s.append(el('div', 'p', el('div', 'd', el('b', '', p.n), el('span', '', bonita(p.f))))); R.append(s); }
-  if (NV.length && !ocu) {
-    const s = el('section', 'grupo gris', el('h2', '', el('span', '', `Sin marcar: no han venido (${NV.length})`))); s.append(el('p', 'nota dentro', 'No llevan ni clic ni subrayado en la hoja, así que no se guardan. Si alguno ha venido, tócalo.'));
-    for (const p of NV) { const d = bot('', 'd', () => { decide(p, { llego: true }); tosta('Añadido: ' + p.n); }); d.append(el('b', '', p.n), el('span', '', (p.f ? bonita(p.f) : 'sin fecha') + ' · toca si ha venido')); s.append(el('div', 'p', d)); }
-    if (NV.length > 2) s.append(bot('Han venido todos', 'lupa', () => { for (const p of NV) dec[p.k] = { ...dec[p.k], llego: true }; guardaBorrador(); pintaRev(); })); R.append(s);
-  }
   if (notas && notas.length && !ocu) for (const n of notas) R.append(el('p', 'nota', n.sinN ? `En la hoja${n.pag ? ' ' + n.pag : ''} hay una línea${n.f ? ' con fecha ' + bonita(n.f) : ''} cuyo nombre no se lee, y no la he añadido. Si es un producto, haz otra foto más de cerca o añádelo a mano.` : `Arriba de la hoja${n.pag ? ' ' + n.pag : ''} hay una fecha suelta (${bonita(n.f)}): es del último producto de la hoja ${n.pagA || 'anterior'}. Si añades esa hoja, se pone sola.`));
   const X = P.filter(p => p.ret && !p.fuera);
   if (X.length) {
@@ -810,14 +813,15 @@ function enlaza(P) {
   for (const p of P) if (p.cl) { M[p.cl] = p.n; if (E[p.cl] && !(Estante.donde(p.n) || []).length) Datos.ponSitio([p.n], [...E[p.cl]]); } Datos.pon('codAlb', M);
 }
 function guardaPedido() {
-  const { P, cuentas } = pedido(), mal = sinVer(cuentas), L = listos(P), D = dudas(P), Q = pend(P).filter(p => !Datos.existe(p.n, ''));
+  const { P, cuentas } = pedido(), mal = sinVer(cuentas), L = listos(P), D = dudas(P), NV = sinMarca(P), Q = pend(P).filter(p => !Datos.existe(p.n, ''));
   const f = () => { enlaza([...L, ...Q]); for (const p of [...L, ...Q]) Datos.ponFam(p.n, p.fam); const lote = Fotos.nuevoId(), ids = Datos.anade([...L, ...Q].map(p => ({ n: p.n, f: p.f || '', o: lote }))); guardaHojas(lote, ids.length, hojas.map(h => fotos.get(h.id)).filter(Boolean)); borraPedido(); ver(false); tosta(Q.length ? `Guardados. ${Q.length} sin fecha por revisar` : `${L.length} productos guardados`, () => { Datos.quita(ids, true); pinta(); }); };
   const paso2 = () => {
     if (!Q.length) return f();
     abre(el('h2', '', Q.length > 1 ? `Tienes ${Q.length} productos sin fecha` : 'Tienes un producto sin fecha'), el('p', '', 'Mira la fecha en el envase y ponla a mano.'), el('ul', 'nombres', ...Q.map(p => el('li', '', p.n))),
       el('div', 'bts', bot('Ponerla luego', '', () => { cierra(); f(); }), bot('Revisar ahora', 'fuerte', () => { cierra(); const s = $('#sinfecha'); if (s) s.scrollIntoView({ behavior: 'smooth' }); })));
   };
-  const paso1 = () => { if (!D.length) return paso2();
+  const paso1 = () => { if (NV.length) return abre(el('h2', '', NV.length > 1 ? `En rojo quedan ${NV.length} por comprobar` : 'En rojo queda 1 por comprobar'), el('p', '', 'No tienen ni tic ni subrayado. Si no dices que han llegado, no se guardan.'), el('ul', 'nombres', ...NV.map(p => el('li', '', p.n))), el('div', 'bts', bot('Guardar sin ellos', '', () => { cierra(); paso15(); }), bot('Comprobar', 'fuerte', () => { cierra(); const s = $('#comprobar'); if (s) s.scrollIntoView({ behavior: 'smooth' }); }))); paso15(); };
+  const paso15 = () => { if (!D.length) return paso2();
   pregunta(`Quedan ${D.length} sin aclarar`, 'Esos no se guardarán. Puedes volver y contestarlos.', 'Guardar sin ellos', paso2); };
   if (!mal.length) return paso1();
   abre(el('h2', '', 'Puede faltar algún producto'), el('ul', 'nombres', ...mal.map(a => el('li', '', a.t))), el('div', 'bts', bot('Guardar igual', '', () => { cierra(); paso1(); }), bot('Revisar', 'fuerte', () => { cierra(); scrollTo({ top: 0, behavior: 'smooth' }); })));
