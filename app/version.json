@@ -1,14 +1,14 @@
 {
  "app": "caducidades",
- "v": 47,
- "nombre": "0.024 beta",
+ "v": 48,
+ "nombre": "0.025 beta",
  "cambios": [
-  "Botón grande «Escanear códigos de barras» en cada mueble: se abre directamente el lector.",
-  "Si haces una foto a un código de barras, sale el producto solo, con su nombre y su imagen. También en las fotos que ya tenías."
+  "Códigos de barras: si un producto no está en la primera base, busca en otra. Los que falten se buscan en Google seguidos: tocas la foto buena y sale el siguiente.",
+  "También puedes hacer una foto al envase y lee el nombre. El código se recuerda para la próxima vez."
  ],
  "f": {
   "albaran.js": "69b450599fed9c966253cda1236641fbca4a6d7d0f1b40c6e037ceee92d4e285",
-  "app.js": "821c34f2f85db80ef939e00f03c3ccb4fa1e57005318bb29ccf8b7920babe2a3",
+  "app.js": "03b1b3991ba65243e98cb8a9e6768f53b1e043bb9c4fdea6779eade28c8b2ef6",
   "codigos.js": "838ba3a5c3a8cd5d7dd2a64ce760f876ac5961719a327638b29b11583954c10f",
   "codigos/LICENSE.txt": "fb506e4ade12d7a9efa67c9d76a9a28c8e15d347ca49a69e48e29b40b34ad2ab",
   "codigos/zxing.js": "456a27a109cfc6019695f19de634e8aac9e92b0b984757036de467a3c4f31057",
@@ -24,7 +24,7 @@
   "fotos.js": "f0219977ac54cf76280a3b724c31af643074aefc002feea10eef5685c0ea9956",
   "gente.js": "0a98f3ed17caace0c26f6ff13b16c974d9fadc25f4455c6b4390c85f16574b17",
   "index.html": "e665e354f44c06b1a7a51e702bc04fd24d5e80cb77732cbb3538a16244c28b4e",
-  "internet.js": "c18c428d426bcbe0dc167e1cfc2369c6087c53ab2e08b3f683a552411fd19268",
+  "internet.js": "60765fb6c188f472c41825a98de59fd4d444c7ca48955fe22883cad8109a6c61",
   "lector.js": "cbeeffc2f20d593d02ec5f8a25e9b6e0ed513be2667dd5044aef7c8f488a1c2b",
   "ocr/chars.json": "7ab13ca9a06aecf16434e4913540ffd3ce18732517742d73891b252082cb9186",
   "ocr/det.onnx": "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f",
