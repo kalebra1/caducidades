@@ -113,7 +113,7 @@ function verSitio(s, conFotos) {
   const n = Fotos.mueble(s).length, C = el('div'), v = bot('', 'verf', () => { conFotos = !conFotos; pf(); }), pf = () => { v.textContent = conFotos ? 'Ocultar las fotos' : `🖼️ Ver fotos de productos (${n})`; v.setAttribute('aria-expanded', !!conFotos); C.replaceChildren(conFotos ? tiraFotos(s) : ''); }; if (n) pf(); // guardadas, para no borrar ninguna sin querer
   const A = ordenP(Datos.vivos()).filter(p => (Datos.sitio(p.n) || { ss: [] }).ss.includes(s)), re = () => { const y = $('#hojita').scrollTop; verSitio(s, conFotos); $('#hojita').scrollTop = y; }, prontoAqui = A.length ? el('div', 'prontos', el('h3', '', `Caduca pronto aquí (${A.length})`), ...A.map(p => filaPronto(p, s, re))) : '';
   const m = el('div'); m.className = 'mapita'; m.innerHTML = Plano.svg({ [s]: { g: 3, k: '✓' } }); m.onclick = e => { const z = e.target.closest('[data-s]'); if (z && z.dataset.s !== s) verSitio(z.dataset.s); };
-  abre(el('h2', '', '📍 ' + Plano.nombre(s)), el('p', '', Plano.pista(s)), m, el('p', 'nota', 'Toca otra balda en el mapa para pasar a ella. Desliza el mapa para ver el resto.'), prontoAqui, n ? el('div', 'bts', v) : el('p', 'nota', 'Este mueble aún no tiene foto.'), C, el('div', 'bts', bot('📷 Hacer foto', 'fuerte', () => pideFoto(s, '#inMueble')), bot('De la galería', '', () => pideFoto(s, '#inMuebleG'))), listaMueble(s), el('p', 'ojo', GUIA), el('div', 'bts', bot('Cerrar', '', cierra)));
+  abre(el('h2', '', '📍 ' + Plano.nombre(s)), el('p', '', Plano.pista(s)), m, el('p', 'nota', 'Toca otra balda en el mapa para pasar a ella. Desliza el mapa para ver el resto.'), bot('⚡ Escanear códigos de barras', 'fuerte escan', () => codigosA(s, { vivo: true })), prontoAqui, n ? el('div', 'bts', v) : el('p', 'nota', 'Este mueble aún no tiene foto.'), C, el('div', 'bts', bot('📷 Hacer foto', 'fuerte', () => pideFoto(s, '#inMueble')), bot('De la galería', '', () => pideFoto(s, '#inMuebleG'))), listaMueble(s), el('p', 'ojo', GUIA), el('div', 'bts', bot('Cerrar', '', cierra)));
   { const z = [...m.querySelectorAll('[data-s]')].find(z => z.dataset.s === s); if (z) { const a = z.getBoundingClientRect(), b = m.getBoundingClientRect(); m.scrollTop += a.top + a.height / 2 - b.top - b.height / 2; } }
 }
 // Todo lo que hay en el mueble: lo visto en las fotos, en su orden, y lo apuntado de la lista de caducidades. Se quita, se corrige y se añade aquí mismo
@@ -130,6 +130,13 @@ async function meteEnMueble(s, ns) {
   if (!f) { await Fotos.anade({ t: 'm', m: s, q: 1, p: '' }, null); f = Estante.actuales(s).find(f => f.q && Fotos.mia(f)); }
   await apuntaFoto(s, f, [...Estante.puestos(f.p), ...l.map(n => ({ n }))], Estante.puestos(f.n).filter(x => !l.includes(x.n))); return l.length;
 }
+// Códigos de barras para un mueble. pre: los que se han visto en sus fotos, { código: foto }; vivo: abre ya el lector
+function codigosA(s, { vivo, pre = {}, luego } = {}) {
+  escanea({ tit: 'Añadir a ' + Plano.nombre(s), vivo, pre: Object.keys(pre), volver: () => luego ? luego() : verSitio(s), al: async L => {
+    const nom = conocidos(), T = L.map(x => { const k = Internet.porCodigo(x.c, nom); return { f: pre[x.c], n: nom.includes(k) ? k : ponFicha(x.n, { n: x.n, foto: x.foto, c: x.c }, nom, [], true) }; });
+    let n = 0; for (const id of new Set(T.map(t => t.f).filter(Boolean))) { const f = Estante.actuales(s).find(f => f.id === id), l = f ? Estante.puestos(f.p == null ? f.r : f.p) : [], m = T.filter(t => t.f === id && !l.some(x => x.n === t.n)); if (f && m.length) { await apuntaFoto(s, f, [...l, ...m.map(t => ({ n: t.n }))], Estante.puestos(f.n)); n += m.length; } } // el producto se queda con la foto de donde salió
+    n += await meteEnMueble(s, T.map(t => t.n)); if (enMapa()) pintaMapa(); if (luego) luego(); else verSitio(s); tosta(n ? (n === 1 ? 'Añadido: ' + Internet.completo(T[0].n) : `Añadidos ${n} productos`) : 'Ya estaban en este mueble'); } });
+}
 function listaMueble(s, foco) {
   const D = el('div', 'listam'); D.dataset.s = s; const F = Estante.actuales(s), nom = conocidos(), otra = f => { const n = listaMueble(s, f); D.replaceWith(n); if (f) { const i = n.querySelector('.mete input'); i.focus({ preventScroll: true }); i.scrollIntoView({ block: 'center' }); } if (enMapa()) pintaMapa(); };
   const V = new Map(); for (const f of F.slice().sort((a, b) => (a.d || a.s) - (b.d || b.s))) for (const x of Estante.puestos(f.p)) x.n === '?' || V.has(x.n) || V.set(x.n, { n: x.n });
@@ -145,8 +152,7 @@ await meteEnMueble(s, [v]); return true; };
   if (q.length) D.append(bot(`✏️ Señalar los nombres (${q.length} ${q.length > 1 ? 'fotos' : 'foto'} sin hacer)`, 'fuerte ancho', () => senala(s, ids, ids.indexOf(q[0]))));
   if (du.length) D.append(bot('Hay nombres sin poner. Toca para ponerlos', 'dudas', () => senala(s, ids, ids.indexOf(du[0].id))));
   if (ids.length && (!q.length || ids.length > q.length)) D.append(bot(ids.length > 1 ? `✏️ Repasar todas las fotos (${ids.length})` : '✏️ Señalar nombres en la foto', 'lupa', () => senala(s, ids, 0)));
-  D.append(el('div', 'mete', I, bot('+ Añadir', 'fuerte', mete)), bot('📊 Añadir con el código de barras', 'lupa', () => escanea({ tit: 'Añadir a ' + Plano.nombre(s), volver: () => verSitio(s), al: async L => {
-    const nom = conocidos(), ks = L.map(x => { const k = Internet.porCodigo(x.c, nom); if (nom.includes(k)) return k; return ponFicha(x.n, { n: x.n, foto: x.foto, c: x.c }, nom, [], true); }), n = await meteEnMueble(s, ks); if (enMapa()) pintaMapa(); verSitio(s); tosta(n ? (n === 1 ? 'Añadido 1 producto' : `Añadidos ${n} productos`) : 'Ya estaban en este mueble'); } }))); const cola = porCompletar(s), sinRed = cola.length && (navigator.onLine === false || cola.every(q => luego.has(q.x.n))), nada = [...V.keys()].filter(n => (Internet.de(n) || {}).no);
+  D.append(el('div', 'mete', I, bot('+ Añadir', 'fuerte', mete)), bot('📊 Añadir con el código de barras', 'lupa', () => codigosA(s))); const cola = porCompletar(s), sinRed = cola.length && (navigator.onLine === false || cola.every(q => luego.has(q.x.n))), nada = [...V.keys()].filter(n => (Internet.de(n) || {}).no);
   if (cola.length) D.append(el('p', 'nota buscando', sinRed ? `🌐 La página de los productos no responde ahora. Lo sigo intentando: ${cola.length} por buscar.` : `🌐 Buscando en internet el nombre y la foto. ${cola.length > 1 ? 'Quedan' : 'Queda'} ${cola.length}. Va poco a poco: deja la app abierta.`));
   else if (nada.length) D.append(bot(`🔄 Volver a buscar los que no tienen foto (${nada.length})`, 'lupa', () => { Internet.otraVez(nada); luego.clear(); pausa = 0; completa(); otra(); }));
   const como = n => { const q = Internet.de(n); return q ? q.no ? 'No lo encuentro en internet' : '' : !cola.some(z => z.x.n === n) ? '' : ahora === n ? 'Buscando en internet…' : luego.has(n) ? 'No ha respondido. Lo reintento solo' : 'En cola'; };
@@ -164,10 +170,10 @@ let muebleAct = null, delPlano = false; const pideFoto = (s, i, plano, sigue) =>
 // Hacer una foto: primero se toca en el plano qué mueble es, y se dice con palabras cuál se ha tocado
 const conFoto = () => Plano.sitios.filter(s => Fotos.mueble(s).length);
 function eligeFoto() {
-  let s = null; const m = el('div'), txt = el('div', 'elegido zona'), h = conFoto(), a = bot('📷 Hacer foto', 'fuerte', () => pideFoto(s, '#inMueble', true)), g = bot('De la galería', '', () => pideFoto(s, '#inMuebleG', true));
-  const dib = () => { m.innerHTML = Plano.svg(s ? { [s]: { g: 3, k: '✓' } } : {}, { caras: true, hechas: h }); a.disabled = g.disabled = !s; txt.replaceChildren(el('b', '', s ? '📍 ' + Plano.nombre(s) : 'Toca un mueble en el plano'), el('span', '', s ? Plano.pista(s) + (h.includes(s) ? ' Ya tiene foto: la nueva se pone delante.' : '') : 'En las bandas del centro, toca el lado.')); };
+  let s = null; const m = el('div'), txt = el('div', 'elegido zona'), h = conFoto(), a = bot('📷 Hacer foto', 'fuerte', () => pideFoto(s, '#inMueble', true)), g = bot('De la galería', '', () => pideFoto(s, '#inMuebleG', true)), e = bot('⚡ Escanear códigos de barras', 'fuerte escan', () => codigosA(s, { vivo: true }));
+  const dib = () => { m.innerHTML = Plano.svg(s ? { [s]: { g: 3, k: '✓' } } : {}, { caras: true, hechas: h }); a.disabled = g.disabled = e.disabled = !s; txt.replaceChildren(el('b', '', s ? '📍 ' + Plano.nombre(s) : 'Toca un mueble en el plano'), el('span', '', s ? Plano.pista(s) + (h.includes(s) ? ' Ya tiene foto: la nueva se pone delante.' : '') : 'En las bandas del centro, toca el lado.')); };
   m.onclick = e => { const z = e.target.closest('[data-s]'); if (z) { s = z.dataset.s; dib(); } }; dib();
-  abre(el('h2', '', '¿De qué mueble es la foto?'), el('p', '', `Las cajas están abajo y el fondo de la tienda, arriba. Con ✓, los que ya tienen foto (${h.length} de ${Plano.sitios.length}).`), m, el('div', 'fijo', txt, el('div', 'bts', a, g), el('div', 'bts', bot('Cerrar', '', cierra))));
+  abre(el('h2', '', '¿Qué mueble es?'), el('p', '', `Las cajas están abajo y el fondo de la tienda, arriba. Con ✓, los que ya tienen foto (${h.length} de ${Plano.sitios.length}).`), m, el('div', 'fijo', txt, e, el('div', 'bts', a, g), el('div', 'bts', bot('Cerrar', '', cierra))));
 }
 const fotosMias = s => Fotos.mueble(s).filter(Fotos.mia).sort((a, b) => (a.d || a.s) - (b.d || b.s)).map(f => f.id);
 function tiraFotos(s) {
@@ -188,9 +194,12 @@ let tanda = null;
 async function entraMueble(fs) {
   const s = muebleAct; if (!fs.length || !s) return;
   if (!tanda) tanda = { s, plano: delPlano, l: [], antes: Estante.actuales(s).map(f => f.id), amano: Estante.apunta([...new Set(Fotos.mueble(s).flatMap(f => amanoDe(f).map(x => x.n)))].map(n => ({ n }))) };
-  const T = tanda; let mal = 0; tosta('Guardando la foto…');
-  for (const f of fs) try { const id = await Fotos.anade({ t: 'm', m: s, ...(T.l.length ? {} : { r: T.amano }) }, await Fotos.achica(f, 2400, .68)); T.l.push([id, f]); originales.set(id, f); if (originales.size > 6) originales.delete(originales.keys().next().value); } catch (e) { mal++; }
-  if (enMapa()) pintaMapa(); $('#tosta').hidden = true; if (mal) tosta('Una foto no se ha podido guardar. Hazla otra vez.'); T.l.length ? verTanda() : verSitio(s);
+  const T = tanda, vistos = {}; let mal = 0; tosta('Guardando la foto…');
+  for (const f of fs) try { const id = await Fotos.anade({ t: 'm', m: s, ...(T.l.length ? {} : { r: T.amano }) }, await Fotos.achica(f, 2400, .68)); T.l.push([id, f]); try { for (const c of await Codigos.lee(f)) vistos[c] = id; } catch (e) { } originales.set(id, f); if (originales.size > 6) originales.delete(originales.keys().next().value); } catch (e) { mal++; }
+  if (enMapa()) pintaMapa(); $('#tosta').hidden = true; if (mal) tosta('Una foto no se ha podido guardar. Hazla otra vez.');
+  // con código de barras no hay que señalar nada: sale el producto. Las demás fotos siguen como siempre
+  if (Object.keys(vistos).length) { const ids = new Set(Object.values(vistos)); T.l = T.l.filter(x => !ids.has(x[0])); if (!T.l.length) tanda = null; return codigosA(s, { pre: vistos, luego: () => T.l.length ? verTanda() : verSitio(s) }); }
+  T.l.length ? verTanda() : verSitio(s);
 }
 function verTanda() {
   const T = tanda, n = T.l.length, G = el('div', 'tanda');
@@ -251,7 +260,7 @@ function mandaGoogle(c) {
 }
 // Los títulos de Google traen de más: «Milka Choco Pause 260 g : Amazon.es: Alimentación»
 function limpiaTitulo(t) {
-  t = String(t || '').replace(/^(resultado de imagen (de|para)|imagen (de|para)|image result for|comprar|compra)\s+/i, '').replace(/^amazon\.\w+(\.\w+)?\s*:\s*/i, '').replace(/\s*(\.\.\.|…).*$/, '');
+  t = String(t || '').replace(/^(resultado de imagen (de|para)|imagen (de|para)|image result for|comprar|compra)\s+/i, '').replace(/^amazon\.\w+(\.\w+)?\s*:\s*/i, '').replace(/\s*(\.\.\.|…).*$/, '').replace(/\s+en\s+\S+(\s+\S+)?\s+online$/i, '');
   const l = t.split(/\s*\|\s*|\s+[-–—·•:]\s+|:\s+(?=amazon|alimentaci)/i).map(x => x.trim()).filter(Boolean); t = l.find(x => x.split(' ').length > 1) || l[0] || ''; return limpio(t.replace(/\s+/g, ' ')).slice(0, 78);
 }
 /** Abre Google Imágenes dentro de la app; al tocar una foto vuelve { n, foto }, o null si se vuelve sin elegir. */
@@ -262,17 +271,17 @@ async function buscaGoogle(q) {
 }
 /* ----- códigos de barras: con la foto del código sale el producto, con su nombre y su imagen ----- */
 let alCodigo = null;
-function escanea({ tit, uno, al, volver }) {
+function escanea({ tit, uno, al, volver, pre = [], vivo }) {
   const L = [], C = el('div', 'escaner'), I = campo({ placeholder: 'O escribe el número', inputMode: 'numeric', maxLength: 16, enterKeyHint: 'search' }), M = el('p', 'nota'), viva = () => C.isConnected && !$('#velo').hidden, Z = el('div'), listos = () => L.filter(x => x.n), fin = bot('', 'fuerte', () => { const l = listos(); if (l.length) { fin.disabled = true; localStorage.removeItem('lecturas'); al(uno ? l[0] : l); } }); I.setAttribute('aria-label', 'Número del código de barras');
   const dib = () => {
     if (!viva()) return; Z.replaceChildren(...L.map(x => {
       const q = el('div', 'cen'), f = el('div', 'fila'); if (x.foto) { const i = el('img', 'cara'); i.src = x.foto; i.alt = ''; i.referrerPolicy = 'no-referrer'; i.onerror = () => i.remove(); f.append(i); } f.append(q);
-      if (x.est === 'busca') q.append(el('b', 'buscando', 'Buscando…')); else if (x.n && !x.mano) q.append(el('b', '', x.n)); else {
+      if (!x.est || x.est === 'busca') q.append(el('b', 'buscando', 'Buscando…')); else if (x.n && !x.mano) q.append(el('b', '', x.n)); else {
         const N = campo({ value: x.n || '', placeholder: 'Escribe el nombre', maxLength: 78, autocapitalize: 'characters' }); N.oninput = () => { x.n = limpio(N.value); pie(); }; x.mano = true; q.append(el('span', 'comp', x.est === 'red' ? 'No hay respuesta de internet.' : 'No está en la base de datos.'), N, el('div', 'ops', ...(x.est === 'red' ? [bot('Probar otra vez', '', () => busca(x))] : []), bot('🔍 Buscarlo en Google', '', async () => { const r = await buscaGoogle(x.c); if (r) { x.n = r.n || x.n; x.foto = r.foto; x.mano = !x.n; dib(); } })));
       } q.append(el('span', 'alb', 'Código ' + x.c)); if (uno && x.n && L.length > 1) q.append(bot('Es este', 'fuerte', () => al(x))); f.append(equis(x.n || x.c, () => { L.splice(L.indexOf(x), 1); dib(); })); return f; })); pie();
   };
   const pie = () => { if (!uno) L.length ? Datos.pon('lecturas', { tit, cs: L.map(x => x.c) }) : localStorage.removeItem('lecturas'); const n = listos().length; /* lo leído no se pierde aunque se cierre la app */ fin.hidden = !n || uno && L.length > 1; fin.textContent = uno ? 'Usar este' : n === 1 ? 'Añadir 1 producto' : `Añadir ${n} productos`; };
-  const busca = async x => { x.est = 'busca'; dib(); const k = Internet.porCodigo(x.c, conocidos()), f = k && Internet.de(k); if (f && f.n) { x.n = f.n; x.foto = f.f; x.est = 'ok'; return dib(); } try { const r = await Internet.codigo(x.c); x.est = r && r.n ? 'ok' : 'no'; if (r) { x.n = r.n; x.foto = r.foto; } x.mano = !x.n; } catch (e) { x.v = (x.v || 0) + 1; if (x.v % 3 && navigator.onLine !== false) { await new Promise(s => setTimeout(s, 3000)); return busca(x); } x.est = 'red'; } dib(); };
+  const busca = async x => { x.est = 'busca'; dib(); const k = Internet.porCodigo(x.c, conocidos()), f = k && Internet.de(k); if (f && f.n) { x.n = f.n; x.foto = f.f; x.est = 'ok'; x.mano = false; return dib(); } try { const r = await Internet.codigo(x.c); x.est = r && r.n ? 'ok' : 'no'; if (r) { x.n = r.n; x.foto = r.foto; } x.mano = !x.n; } catch (e) { x.v = (x.v || 0) + 1; if (x.v % 3 && navigator.onLine !== false) { await new Promise(s => setTimeout(s, 3000)); return busca(x); } x.est = 'red'; } dib(); };
   const mete = cs => { const n = cs.filter(c => !L.some(x => x.c === c)).map(c => ({ c })); L.unshift(...n); if (cs.length && !n.length) M.textContent = 'Ese código ya está.'; dib(); return (async () => { for (const x of n) await busca(x); return n.length === 1 ? n[0].n : ''; })(); };
   const sigue = () => Codigos.vivo({ uno, tiene: c => L.some(x => x.c === c), al: c => { if (uno) L.length = 0; return mete([c]); }, fin: async n => {
     if (uno || !L.length) return; const t0 = Date.now(); M.textContent = 'Terminando de buscar los nombres…'; while (viva() && L.some(x => x.est === 'busca' || !x.est) && Date.now() - t0 < 12000) await new Promise(s => setTimeout(s, 150)); if (!viva()) return; const k = L.filter(x => !x.n).length;
@@ -280,7 +289,7 @@ function escanea({ tit, uno, al, volver }) {
   const aMano = () => { const c = Codigos.limpia(I.value); if (!c) { M.textContent = 'Ese número no es un código de barras. Repásalo: suelen ser 13 cifras.'; return; } I.value = ''; M.textContent = ''; mete([c]); }; I.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); aMano(); } };
   alCodigo = async fs => { M.textContent = 'Leyendo el código…'; let n = 0, mal = 0; for (const f of fs) try { const cs = await Codigos.lee(f, async c => (await leeCaja(c)).lineas.map(l => l.t)); if (!viva()) return; n += cs.length; if (!cs.length) mal++; mete(cs); } catch (e) { mal++; } if (viva()) M.textContent = mal ? (fs.length > 1 ? `En ${mal} de ${fs.length} fotos no he visto ningún código.` : 'No veo ningún código. Haz la foto más de cerca, recta y sin brillos, o escribe el número.') : uno || !n ? '' : 'Puedes seguir con otro.'; };
   C.append(el('p', '', uno ? 'Con el lector, solo pasa la cámara por encima. Con la cámara, haz una foto de cerca y enfocada.' : 'Con el lector vas pasando la cámara por los códigos, uno detrás de otro. Con la cámara haces una foto, y pueden salir varios.'), el('div', 'bts grandes', bot('⚡ Lector', 'fuerte', sigue), bot('📷 Cámara', '', () => $('#inCod').click())), el('div', 'mete', I, bot('Buscar', 'fuerte', aMano)), bot('🖼️ Foto de la galería', 'lupa', () => $('#inCodG').click()), M, Z);
-  abre(el('h2', '', tit), C, el('div', 'fijo', el('div', 'bts', bot('Volver', '', volver), fin))); const G = !uno && Datos.lee('lecturas', null); if (G && G.tit === tit && G.cs.length) { M.textContent = 'Aquí están los que leíste y no llegaste a añadir.'; mete(G.cs); } else pie();
+  abre(el('h2', '', tit), C, el('div', 'fijo', el('div', 'bts', bot('Volver', '', volver), fin))); const G = !uno && !pre.length && Datos.lee('lecturas', null); if (pre.length) { M.textContent = pre.length === 1 ? 'He visto un código de barras en la foto.' : `He visto ${pre.length} códigos de barras en las fotos.`; mete(pre); } else if (G && G.tit === tit && G.cs.length) { M.textContent = 'Aquí están los que leíste y no llegaste a añadir.'; mete(G.cs); } else pie(); if (vivo) sigue();
 }
 async function copiado() { let t = ''; try { t = window.Android && Android.pega ? Android.pega() : await navigator.clipboard.readText(); } catch (e) { } t = (t || '').split('\n').map(q => q.trim()).filter(Boolean)[0] || ''; if (!t) tosta('No hay nada copiado. Copia el nombre en Google y vuelve.'); return t.slice(0, 78); }
 /* ----- ficha de un producto del mueble: tu foto, la de internet, el nombre, la fecha y todo lo que se puede hacer ----- */
@@ -333,6 +342,7 @@ function verProducto(s, n, quitaDe) {
 // La foto de internet, grande
 function verDeRed(u, t) { const V = $('#visor'), i = el('img'), sal = () => { V.hidden = true; V.cierra = null; V.replaceChildren(); }; i.alt = t; i.referrerPolicy = 'no-referrer'; i.onerror = () => { i.onerror = null; i.src = u; }; i.src = u.replace(/\.200\.jpg$/, '.400.jpg'); V.replaceChildren(el('div', 'cab', el('b', '', t), bot('Cerrar', '', sal)), el('div', 'rollo grandef', i)); V.cierra = sal; V.hidden = false; }
 const originales = new Map(); // la foto tal como salió de la cámara, mientras la app siga abierta: se lee mejor
+const sinCodigo = new Set(); // fotos en las que ya se ha buscado un código de barras
 function senala(s, ids, desde, alSalir, cual) {
   const V = $('#visor'), nom = conocidos(), al = Datos.lee('alias', {}); let i = Math.max(0, desde || 0), cierraFoto = () => { };
   const sal = () => { cierraFoto(); V.hidden = true; V.cierra = null; V.replaceChildren(); if (enMapa()) pintaMapa(); alSalir ? alSalir() : verSitio(s); setTimeout(completa, 800); };
@@ -340,6 +350,9 @@ function senala(s, ids, desde, alSalir, cual) {
   async function abreF() {
     cierraFoto(); const id = ids[i], f = Fotos.mueble(s).find(x => x.id === id); if (!f) return i + 1 < ids.length ? pasa(1) : sal();
     let m, u; try { const b = await Fotos.blob(id); m = await createImageBitmap(originales.get(id) || b); u = URL.createObjectURL(b); } catch (e) { sal(); return tosta('No se ha podido abrir la foto. Mira que haya internet.'); }
+    // una foto sin nombres que enseña un código de barras no hay que señalarla: ya dice qué producto es
+    if (!Estante.puestos(f.p).length && !sinCodigo.has(id)) { sinCodigo.add(id); tosta('Mirando si hay códigos de barras…'); let cs = []; try { cs = await Codigos.lee(await Fotos.blob(id)); } catch (e) { } $('#tosta').hidden = true;
+      if (cs.length) { m.close(); URL.revokeObjectURL(u); const k = i; V.hidden = true; V.cierra = null; V.replaceChildren(); return codigosA(s, { pre: Object.fromEntries(cs.map(c => [c, id])), luego: () => k + 1 < ids.length ? senala(s, ids, k + 1, alSalir) : alSalir ? alSalir() : verSitio(s) }); } }
     let L = Estante.puestos(f.p == null ? f.r : f.p).map(x => x.n === '?' ? { ...x, n: '', duda: true } : x), no = Estante.puestos(f.n), viva = true, mover = false, zoom = 1, foco = cual && L.find(x => x.n === cual) || null; cual = null; const pr = m.height / m.width;
     const guarda = () => apuntaFoto(s, f, L.filter(x => !x.lee).map(x => ({ ...x, n: x.n || '?' })), no);
     const im = el('img'), Z = el('div', 'numerada dibuja', im), R = el('div', 'rollo', Z), P = el('div', 'nombres'), txt = el('p', 'pista'); im.alt = 'Foto de ' + Plano.nombre(s); im.src = u; im.draggable = false;
@@ -367,6 +380,7 @@ function senala(s, ids, desde, alSalir, cual) {
         const e = m.width / 1000, p = Math.min(x.w, x.h) * .12, X = Math.max(0, (x.x - x.w / 2 - p) * e), Y = Math.max(0, (x.y - x.h / 2 - p) * e), W = Math.min(m.width - X, (x.w + 2 * p) * e), A = Math.min(m.height - Y, (x.h + 2 * p) * e), k = Math.min(4, 900 / Math.max(W, A)); let mejor = null;
         for (const g of [0, 2, 1, 3]) { // derecho; y solo si no se lee nada, del revés y tumbado
           const c = el('canvas'), w = Math.round(W * k), a = Math.round(A * k); c.width = g % 2 ? a : w; c.height = g % 2 ? w : a; const t = c.getContext('2d'); t.imageSmoothingQuality = 'high'; t.translate(c.width / 2, c.height / 2); t.rotate(g * Math.PI / 2); t.drawImage(m, X, Y, W, A, -w / 2, -a / 2, w, a);
+          if (!g) { const cs = await Codigos.lee(c).catch(() => []), r = cs[0] && await Internet.codigo(cs[0]).catch(() => null); if (r && r.n) { if (!viva || !L.includes(x)) return; delete x.lee; x.t = r.n; return await aplica(x, { ...r, o: [] }, true); } } // si lo rodeado es un código de barras, él dice cuál es
           const q = await leeHoja(await createImageBitmap(c), () => { }, false, 'caja'), v = Estante.deCaja(Estante.escribe(q), nom, al), pts = q.lineas.reduce((n, l) => n + (l.s > .8 ? l.t.length * l.s : 0), 0); if (!mejor || pts > mejor.pts * 1.3) mejor = { v, pts }; if (pts >= 4) break;
         }
         Object.assign(x, mejor.v); x.n = x.n || ''; x.duda = !x.n; const y = x.n && L.find(y => y !== x && y.n === x.n && !y.lee); if (y && y.x != null) { x.t = x.n; x.n = ''; x.duda = x.rep = true; }
