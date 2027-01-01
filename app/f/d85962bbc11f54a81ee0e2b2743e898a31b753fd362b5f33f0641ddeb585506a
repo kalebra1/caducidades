@@ -25,6 +25,8 @@ const Internet = (() => {
     if (mal) throw mal; return r;
   }
   async function enOFF(c) { const j = await pide(`https://world.openfoodfacts.org/api/v2/product/${c}?product_type=all&fields=${CAMPOS}`), p = j && j.product; if (!p || !j.status) return null; const n = nombre(p), f = p.image_front_small_url || ''; return n || f ? { c, n, foto: DE.test(f) ? f : '' } : null; }
+  /** Todas las fotos del frente de un producto, primero la española. */
+  async function fotos(c) { const j = await pide(`https://world.openfoodfacts.org/api/v2/product/${c}?product_type=all&fields=code,selected_images`), d = (((j && j.product || {}).selected_images || {}).front || {}).display || {}, O = ['es', 'en', 'fr', 'it', 'pt', 'de']; return Object.keys(d).sort((a, b) => (O.indexOf(a) + 9) % 9 - (O.indexOf(b) + 9) % 9).map(k => d[k]).filter(u => DE.test(u)); }
   const DE = /^https:\/\/[a-z]+\.open(food|beauty|products|petfood)facts\.org\/[\x21-\x7e]{1,300}$/;
   const mem = Datos.lee('hallados3', {});
   localStorage.removeItem('internet'); localStorage.removeItem('hallados');
@@ -66,7 +68,7 @@ const Internet = (() => {
   }
   // Ficha de cada producto: n nombre completo, f foto, l lo que se leyó, d sin confirmar, m puesto a mano, no: no está en internet, o los otros que salieron
   const F = Datos.lee('fichas', {}), guardaF = () => Datos.pon('fichas', F), k = n => Datos.clave(n);
-  const de = n => F[k(n || '')] || null, ponF = (n, x) => { F[k(n)] = { ...x, s: Date.now() }; guardaF(); if (!x.no) Datos.toca(n); if (x.c) { Estante.olvida(); clearTimeout(reloj); reloj = setTimeout(guardaCods, 1200); } };
+  const de = n => F[k(n || '')] || null, ponF = (n, x) => { const v = F[k(n)]; if (v && x.q && x.q !== 'x' && v.q === x.q && v.f !== x.f) x = { ...x, q: undefined }; /* foto nueva: hay que mirarla */ F[k(n)] = { ...x, s: Date.now() }; guardaF(); if (!x.no) Datos.toca(n); if (!x.no && !x.q) dispatchEvent(new Event('fotonueva')); if (x.c) { Estante.olvida(); clearTimeout(reloj); reloj = setTimeout(guardaCods, 1200); } };
   // Libreta de códigos: cada código que se aprende queda guardado para siempre y para todos, aunque el producto ya no esté en la lista ni en ninguna estantería
   let reloj = 0;
   async function guardaCods() {
@@ -77,7 +79,7 @@ const Internet = (() => {
   }
   const falta = n => { const x = de(n); return !x || !!x.solo || !!x.no && (x.no !== 2 || x.s < Date.now() - 7 * 864e5); };
   const para = ns => { const r = {}; for (const n of ns) { const x = de(n); if (x && !x.no) { const { o, ...y } = x; r[k(n)] = y; } } return Object.keys(r).length ? JSON.stringify(r) : null; };
-  function trae(ts) { let c = false; for (const t of ts) { let r; try { r = JSON.parse(t); } catch (e) { continue; } for (const [q, x] of Object.entries(r || {})) if (x && typeof x === 'object' && +x.s && (!F[q] || F[q].s < x.s)) { const g = v => typeof v === 'string' ? v.slice(0, 200) : ''; F[q] = { n: g(x.n), f: /^(https:\/\/[a-z]+\.open(?:food|beauty|products|petfood)facts\.org\/[\x21-\x7e]{1,300}|data:image\/jpeg;base64,[A-Za-z0-9+\/=]{50,40000})$/.test(x.f) ? x.f : '', l: g(x.l), ...(x.d ? { d: true } : {}), ...(x.m ? { m: 1 } : {}), ...(x.v ? { v: 1 } : {}), ...(/^\d{8,14}$/.test(x.c) ? { c: x.c } : {}), ...(/^\d{5,7}$/.test(x.a) ? { a: x.a } : {}), ...(x.solo ? { solo: 1 } : {}), s: +x.s }; c = true; } } if (c) guardaF(); return c; }
+  function trae(ts) { let c = false; for (const t of ts) { let r; try { r = JSON.parse(t); } catch (e) { continue; } for (const [q, x] of Object.entries(r || {})) if (x && typeof x === 'object' && +x.s && (!F[q] || F[q].s < x.s)) { const g = v => typeof v === 'string' ? v.slice(0, 200) : ''; F[q] = { n: g(x.n), f: /^(https:\/\/[a-z]+\.open(?:food|beauty|products|petfood)facts\.org\/[\x21-\x7e]{1,300}|data:image\/jpeg;base64,[A-Za-z0-9+\/=]{50,40000})$/.test(x.f) ? x.f : '', l: g(x.l), ...(x.d ? { d: true } : {}), ...(x.m ? { m: 1 } : {}), ...(x.v ? { v: 1 } : {}), ...(/^[brnmx]$/.test(x.q) ? { q: x.q } : {}), ...(/^\d{8,14}$/.test(x.c) ? { c: x.c } : {}), ...(/^\d{5,7}$/.test(x.a) ? { a: x.a } : {}), ...(x.solo ? { solo: 1 } : {}), s: +x.s }; c = true; } } if (c) guardaF(); return c; }
   const otraVez = ns => { for (const n of ns) { const x = de(n); if (x && x.no) delete F[k(n)]; } guardaF(); };
   const vacia = () => { for (const o of [F, mem]) for (const q in o) delete o[q]; vistas.clear(); guardaF(); Datos.pon('hallados3', mem); };
   // un producto que ya se conoce por su código: cómo se llama en la lista
@@ -86,5 +88,8 @@ const Internet = (() => {
   const porCodigo = (c, ns) => { const R = Object.entries(F).filter(([, x]) => leido(x) === c).sort((a, b) => b[1].s - a[1].s); for (const [q, x] of R) { const n = ns.find(n => k(n) === q); if (n) return n; } return R.length ? R[0][1].l && k(R[0][1].l) === R[0][0] ? R[0][1].l : R[0][1].n : ''; };
   /** Dos productos con códigos distintos nunca son el mismo, por mucho que se parezca el nombre. */
   const distintos = (a, b) => { const x = codDe(a), y = codDe(b); return !!x && !!y && x !== y; };
-  return { codigo, porCodigo, codDe, distintos, vacia, otraVez, busca, mejor, nombre, nota, huella, de, pon: ponF, falta, para, trae, completo: n => (de(n) || {}).n || n };
+  // Fotos sin mirar todavía: [clave, ficha]. Lo que se eligió a mano (Google o el envase) no se toca
+  const sinMirar = () => Object.entries(F).filter(([, x]) => x.n && !x.no && !x.q && (DE.test(x.f || '') || !x.f && leido(x)));
+  const codFoto = u => { const m = (u || '').match(/products\/([\d/]+)\/front/); return m ? m[1].replace(/\//g, '') : ''; };
+  return { imagen, fotos, sinMirar, codFoto, ficha: q => F[q], codigo, porCodigo, codDe, distintos, vacia, otraVez, busca, mejor, nombre, nota, huella, de, pon: ponF, falta, para, trae, completo: n => (de(n) || {}).n || n };
 })();

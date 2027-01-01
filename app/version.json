@@ -1,13 +1,15 @@
 {
  "app": "caducidades",
- "v": 59,
- "nombre": "0.036 beta",
+ "v": 60,
+ "nombre": "0.037 beta",
  "cambios": [
-  "En el mapa solo salen los productos en rojo y en naranja. Los amarillos y los verdes se ven en la lista y en cada estantería."
+  "Fotos como de catálogo: la app mira todas las que hay de cada código, elige la mejor, recorta el producto y lo pone sobre fondo blanco. Si sale una mano, la descarta.",
+  "Las de Google y las que haces al envase también se limpian. Abajo, «Fotos por mejorar» reúne los productos que no tienen una buena.",
+  "Esta actualización tarda un poco más: trae 4,5 MB."
  ],
  "f": {
   "albaran.js": "b841c07194171ab74035be7f5c8df91425cab7e0e037e75cf4ccf163a2d0d82b",
-  "app.js": "92bcb9c00d3bf8bf6129cec8e879ba56328e6d9c0babae8ee7ca52f9c0567916",
+  "app.js": "430b7ff975ec4d87ab58dba75a966831f0484a1684f3beab14b3a939d9329ca6",
   "codigos.js": "5d05547817455c510a952b727016a6ac9d20a8c78b7c8888628b4ec236120158",
   "codigos/LICENSE.txt": "fb506e4ade12d7a9efa67c9d76a9a28c8e15d347ca49a69e48e29b40b34ad2ab",
   "codigos/zxing.js": "456a27a109cfc6019695f19de634e8aac9e92b0b984757036de467a3c4f31057",
@@ -15,7 +17,7 @@
   "datos.js": "0fe552798a02a3f78947067c1e9c23a0e57b947fed6a4b27890aceb035f0affb",
   "elige.js": "0e372fbeff562f6516193dc4cbfc80ccfde3725f33818b095c104e53147bbeab",
   "estante.js": "5e611732258ffd9348b84bb417d316bdce22f842e8a336eec863fc58774c4256",
-  "estilo.css": "406a20a9123f786928dfdb35f177755fdaba72ad73327b38c888cf7172a54f13",
+  "estilo.css": "a5b4b4bfd741a0f9d9ac8a4350039308916f2b64ce922b73d5890fce961f514d",
   "etiqueta.js": "fc08f90e6484b3277204616dea0eb179cde01da0067e9b39166711c72390cba2",
   "fonts/b500.woff2": "2bb52fb4fc06f72bb4207d0ef3961530ae27fb9cddbda5581d70b14ba44e3d4e",
   "fonts/b600.woff2": "87bea23eaaaeb69ed2a687734cdb54e8dd37f9abd02b19501d744a20e154e77a",
@@ -23,18 +25,21 @@
   "fonts/c700.woff2": "86e035b00784f53b78bf6caa24bf8b495dbaee9e1e30ca93ece67544296b297f",
   "fotos.js": "f0219977ac54cf76280a3b724c31af643074aefc002feea10eef5685c0ea9956",
   "gente.js": "0a98f3ed17caace0c26f6ff13b16c974d9fadc25f4455c6b4390c85f16574b17",
-  "index.html": "27b667ff9b5204521fa5d2aa420a2cfdea6968c7fa218f42980fa8d31f244981",
-  "internet.js": "dfe30ae99b2c2286a45380afd651b4bf50cfe96f7a140d7b9a707e90960637e3",
+  "index.html": "c80081cd93a703667dd302f59356d6d32fef58a7eb1fbe343042a11633da4f94",
+  "internet.js": "d85962bbc11f54a81ee0e2b2743e898a31b753fd362b5f33f0641ddeb585506a",
   "lector.js": "cbeeffc2f20d593d02ec5f8a25e9b6e0ed513be2667dd5044aef7c8f488a1c2b",
   "ocr/chars.json": "7ab13ca9a06aecf16434e4913540ffd3ce18732517742d73891b252082cb9186",
   "ocr/det.onnx": "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f",
+  "ocr/fondo.onnx": "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8",
   "ocr/ort.mjs": "51bd7168175767324ab0acfcfc4ca94a096a3826e3ebac9ccc4f195eb865f8dd",
   "ocr/ort.wasm": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d",
   "ocr/pdf.mjs": "522ad2c83bc8a0010e7f0cc60d0892b77c8d2bf2c9702dc12288311d94270f42",
   "ocr/pdfw.mjs": "b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31",
   "ocr/rec.onnx": "60b44c31e261965d2f5a2f6baf3a7c394b2d35cb485174f8eaa497556524569c",
   "pdf.js": "d735c78c86732d53efc34ca96a6745915dbefab07a2514ecb79576bd1548d239",
-  "plano.js": "a694cbdf3d846ec3675559e6fecc1f92a735ba710379ecc1996f307b4922a497"
+  "plano.js": "a694cbdf3d846ec3675559e6fecc1f92a735ba710379ecc1996f307b4922a497",
+  "retoca.js": "381b39213c40e9915d763537ba99951b2fe3030dd9a38d3a5478363475f5982f",
+  "retoque.js": "308cc80103cc57412758341452d6caf1432cea802bc467c7c19531458617f3dc"
  },
  "base": 45,
  "apk": {

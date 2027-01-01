@@ -1,0 +1,46 @@
+// Deja la foto de un producto como de catálogo: el producto solo, entero y sobre blanco. Corre en un hilo aparte y no usa internet
+// ocr/fondo.onnx: U²-Net pequeña (Qin y otros, licencia Apache 2.0)
+import * as ort from './ocr/ort.mjs';
+let red = null; const N = 320;
+const lista = async () => { if (!red) red = (async () => { const b = new URL('./ocr/', import.meta.url).href; ort.env.wasm.wasmPaths = { wasm: b + 'ort.wasm' }; ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1; return ort.InferenceSession.create(new Uint8Array(await (await fetch(b + 'fondo.onnx')).arrayBuffer()), { executionProviders: ['wasm'], graphOptimizationLevel: 'all' }); })(); return red; };
+const lienzo = (w, h) => { const c = new OffscreenCanvas(Math.max(1, Math.round(w)), Math.max(1, Math.round(h))), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; return [c, x]; };
+const datos = (m, w, h) => { const [, x] = lienzo(w, h); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(m, 0, 0, w, h); return x.getImageData(0, 0, w, h).data; };
+// manchas unidas de un mapa de unos y ceros: [{ n, x0, x1, y0, y1, arriba, abajo, izq, der, id }]
+function manchas(p, w, h) {
+  const id = new Int32Array(w * h), L = [], P = []; for (let i = 0; i < p.length; i++) { if (!p[i] || id[i]) continue; const k = L.length + 1, M = { id: k, n: 0, x0: w, x1: 0, y0: h, y1: 0, ar: new Set(), ab: new Set(), iz: new Set(), de: new Set() }; P.push(i); id[i] = k;
+    while (P.length) { const j = P.pop(), x = j % w, y = (j / w) | 0; M.n++; if (x < M.x0) M.x0 = x; if (x > M.x1) M.x1 = x; if (y < M.y0) M.y0 = y; if (y > M.y1) M.y1 = y; if (y < 2) M.ar.add(x); if (y > h - 3) M.ab.add(x); if (x < 2) M.iz.add(y); if (x > w - 3) M.de.add(y); for (const q of [x && j - 1, x < w - 1 && j + 1, y && j - w, y < h - 1 && j + w]) if (q !== false && q >= 0 && p[q] && !id[q]) { if (q === 0 && j > w) continue; id[q] = k; P.push(q); } }
+    L.push(M); } return [L, id];
+}
+/** Piel que entra por el borde de la foto: una mano sujetando el producto. Devuelve qué parte de la foto ocupa. */
+function mano(m) {
+  const e = 160 / Math.max(m.width, m.height), w = Math.max(8, Math.floor(m.width * e)), h = Math.max(8, Math.floor(m.height * e)), d = datos(m, w, h), n = w * h, Y = new Float32Array(n), p = new Uint8Array(n), B = new Float32Array(n);
+  for (let i = 0, j = 0; i < n; i++, j += 4) { const r = d[j], g = d[j + 1], b = d[j + 2], M = Math.max(r, g, b), D = M - Math.min(r, g, b) + 1e-6, s = D / (M + 1e-6), y = .299 * r + .587 * g + .114 * b, H = (g - b) / D * 60, cr = (r - y) * .713 + 128, cb = (b - y) * .564 + 128; Y[i] = y; p[i] = M === r && H <= 22 && H >= -25 && s > .1 && s < .6 && M > 60 && cr > 136 && cr < 172 && cb > 98 && cb < 127 ? 1 : 0; }
+  const c = (v, t) => v < 0 ? 0 : v >= t ? t - 1 : v, q = (x, y) => Y[c(y, h) * w + c(x, w)];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const gx = q(x + 1, y - 1) + 2 * q(x + 1, y) + q(x + 1, y + 1) - q(x - 1, y - 1) - 2 * q(x - 1, y) - q(x - 1, y + 1), gy = q(x - 1, y + 1) + 2 * q(x, y + 1) + q(x + 1, y + 1) - q(x - 1, y - 1) - 2 * q(x, y - 1) - q(x + 1, y - 1); B[y * w + x] = Math.hypot(gx, gy) / 4; }
+  const k = new Uint8Array(n); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (!p[y * w + x]) continue; let s = 0; for (let a = -2; a < 3; a++) for (let b = -2; b < 3; b++) s += B[c(y + a, h) * w + c(x + b, w)]; k[y * w + x] = s / 25 < 26 ? 1 : 0; }
+  const er = new Uint8Array(n), o = new Uint8Array(n); for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; er[i] = k[i] && k[i - 1] && k[i + 1] && k[i - w] && k[i + w] ? 1 : 0; } for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (er[i]) o[i] = o[i - 1] = o[i + 1] = o[i - w] = o[i + w] = 1; }
+  let t = 0; for (const M of manchas(o, w, h)[0]) { if (M.n < .008 * n) continue; const l = [M.ar.size / w, M.ab.size / w, M.iz.size / h, M.de.size / h]; if (l.some(v => v > .03) && Math.max(...l) < .75) t += M.n / n; } return t;
+}
+function blancura(m) { const d = datos(m, 200, 200); let b = 0, t = 0; for (let y = 0; y < 200; y++) for (let x = 0; x < 200; x++) if (x < 3 || x > 196 || y < 3 || y > 196) { const j = (y * 200 + x) * 4; t++; if (Math.min(d[j], d[j + 1], d[j + 2]) > 232) b++; } return b / t; }
+async function silueta(m) {
+  const d = datos(m, N, N), f = new Float32Array(3 * N * N), q = N * N; let M = 1; for (let j = 0; j < d.length; j++) if (j % 4 < 3 && d[j] > M) M = d[j];
+  for (let i = 0, j = 0; i < q; i++, j += 4) { f[i] = (d[j] / M - .485) / .229; f[i + q] = (d[j + 1] / M - .456) / .224; f[i + 2 * q] = (d[j + 2] / M - .406) / .225; }
+  const s = await lista(), r = (await s.run({ [s.inputNames[0]]: new ort.Tensor('float32', f, [1, 3, N, N]) }))[s.outputNames[0]].data; let a = 1e9, b = -1e9; for (const v of r) { if (v < a) a = v; if (v > b) b = v; } return Float32Array.from(r, v => (v - a) / (b - a));
+}
+/** ¿Es una silueta limpia, de un envase entero? Una sola pieza, sin dudas y sin entrantes. */
+function limpia(y) {
+  const p = new Uint8Array(y.length); let du = 0, n = 0; for (let i = 0; i < y.length; i++) { if (y[i] > .5) { p[i] = 1; n++; } if (y[i] > .2 && y[i] < .8) du++; } if (n < .15 * y.length) return null; const [L, id] = manchas(p, N, N), G = L.sort((a, b) => b.n - a.n)[0]; if (1 - G.n / n > .03 || du / n > .085) return null;
+  // huecos de dentro rellenos, y envolvente
+  const v = new Uint8Array(N * N).map((_, i) => id[i] === G.id ? 0 : 1), [F, fi] = manchas(v, N, N), fuera = new Set(F.filter(z => z.ar.size || z.ab.size || z.iz.size || z.de.size).map(z => z.id)); let area = 0; const pts = []; for (let yy = 0; yy < N; yy++) { let a = -1, b = -1; for (let x = 0; x < N; x++) { const i = yy * N + x; if (id[i] === G.id || fi[i] && !fuera.has(fi[i])) area++; if (id[i] === G.id) { if (a < 0) a = x; b = x; } } if (a >= 0) pts.push([a, yy], [b + 1, yy], [a, yy + 1], [b + 1, yy + 1]); }
+  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), me = q => { const s = []; for (const k of q) { while (s.length > 1 && cr(s[s.length - 2], s[s.length - 1], k) <= 0) s.pop(); s.push(k); } s.pop(); return s; }, H = me(pts).concat(me(pts.slice().reverse())); let A = 0; H.forEach((a, i) => { const b = H[(i + 1) % H.length]; A += a[0] * b[1] - a[1] * b[0]; }); A = Math.abs(A) / 2; if (area / A < .935) return null;
+  const al = new Uint8ClampedArray(N * N * 4); for (let i = 0; i < y.length; i++) al[i * 4 + 3] = id[i] === G.id || y[i] > .05 && y[i] <= .5 || fi[i] && !fuera.has(fi[i]) ? Math.round(Math.min(1, Math.max(0, (fi[i] && !fuera.has(fi[i]) ? 1 : y[i]) - .1) / .8) * 255) : 0; return { al, c: [G.x0 / N, G.y0 / N, (G.x1 + 1) / N, (G.y1 + 1) / N] };
+}
+const enBlanco = async (m, [x0, y0, x1, y1]) => { const X = x0 * m.width, Y = y0 * m.height, w = (x1 - x0) * m.width, h = (y1 - y0) * m.height, k = Math.min(1.5, 340 / Math.max(w, h)), g = Math.max(w, h) * k * .05, [c, x] = lienzo(w * k + 2 * g, h * k + 2 * g); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(m, X, Y, w, h, g, g, w * k, h * k); return c.convertToBlob({ type: 'image/jpeg', quality: .86 }); };
+async function retoca(m) {
+  if (blancura(m) > .6) { // ya es de catálogo: solo se le quita el blanco que sobra
+    const w = 200, h = 200, d = datos(m, w, h); let a = w, b = -1, c = h, e = -1; for (let i = 0; i < w * h; i++) if (Math.min(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) < 236) { const x = i % w, y = (i / w) | 0; if (x < a) a = x; if (x > b) b = x; if (y < c) c = y; if (y > e) e = y; } return { t: 'b', b: b > a && e > c ? await enBlanco(m, [a / w, c / h, (b + 1) / w, (e + 1) / h]) : null };
+  }
+  const s = limpia(await silueta(m)); if (s) { const [a, x] = lienzo(N, N); x.putImageData(new ImageData(s.al, N, N), 0, 0); const [c, z] = lienzo(m.width, m.height); z.drawImage(m, 0, 0); z.globalCompositeOperation = 'destination-in'; z.drawImage(a, 0, 0, m.width, m.height); return { t: 'r', b: await enBlanco(c, s.c) }; }
+  return { t: mano(m) >= .022 ? 'm' : 'n', b: null }; // m: sale una mano · n: normal, se deja como está
+}
+let cola = Promise.resolve(); self.onmessage = e => { const { id, img } = e.data; cola = cola.then(async () => { try { postMessage({ id, r: await retoca(img) }); } catch (x) { postMessage({ id, error: String(x && x.message || x) }); } img.close(); }); };

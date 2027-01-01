@@ -1,0 +1,28 @@
+// Fotos de producto como de catálogo. Cada móvil las limpia una vez y las guarda; no gasta nada ni manda la foto a ningún sitio
+const Retoque = (() => {
+  const mem = new Map(), pend = new Map(), RE = /^https:\/\/images\.open(food|beauty|products|petfood)facts\.org\//; let W = null, num = 0; const esp = {};
+  const db = new Promise((si, no) => { const r = indexedDB.open('retoque', 1); r.onupgradeneeded = () => r.result.createObjectStore('f', { keyPath: 'u' }); r.onsuccess = () => si(r.result); r.onerror = () => no(r.error); }).catch(() => null);
+  const pide = async (m, f) => { const d = await db; return d && new Promise(si => { try { const r = f(d.transaction('f', m).objectStore('f')); r.onsuccess = () => si(r.result); r.onerror = () => si(null); } catch (e) { si(null); } }); };
+  const obrero = () => { if (!W) { W = new Worker('retoca.js', { type: 'module' }); W.onmessage = ({ data: d }) => { const e = esp[d.id]; delete esp[d.id]; if (e) d.r ? e.si(d.r) : e.no(Error(d.error)); }; W.onerror = e => { for (const k in esp) { esp[k].no(Error(e.message || 'retoque')); delete esp[k]; } W = null; }; } return W; };
+  /** { t, b }: t b de catálogo, r recortada, n normal, m sale una mano; b la foto nueva, si hay. */
+  const mira = m => new Promise((si, no) => { const id = ++num; esp[id] = { si, no }; obrero().postMessage({ id, img: m }, [m]); });
+  const grande = u => u.replace(/\.(100|200)\.jpg$/, '.400.jpg'), guarda = (u, r) => { const x = { t: r.t, u: r.b ? URL.createObjectURL(r.b) : '' }; mem.set(u, x); return x; };
+  /** La foto de una dirección, ya mirada y limpia: { t, u }. Falla solo si no se puede bajar. */
+  function de(u) {
+    u = grande(u); if (mem.has(u)) return Promise.resolve(mem.get(u)); if (!pend.has(u)) pend.set(u, (async () => {
+      const g = await pide('readonly', s => s.get(u)); if (g) return guarda(u, g); const b = await (await Internet.imagen(u)).blob(), r = await mira(await createImageBitmap(b)); pide('readwrite', s => s.put({ u, t: r.t, b: r.b, s: Date.now() })); return guarda(u, r);
+    })().finally(() => pend.delete(u))); return pend.get(u);
+  }
+  // toda foto de internet que se pinta en la app se cambia por la limpia; si sale una mano, se quita
+  document.addEventListener('load', async e => { const i = e.target; if (!i || i.tagName !== 'IMG' || i.dataset.cruda || !RE.test(i.src)) return; const u = i.src; try { const r = await de(u); if (i.src !== u) return; if (r.t === 'm') i.dispatchEvent(new Event('error')); else if (r.u) i.src = r.u; } catch (x) { } }, true);
+  const ya = u => { const r = RE.test(u) && mem.get(grande(u)); return r ? r.t === 'm' ? '' : r.u || u : u; };
+  /** De todas las fotos que hay de ese código, la mejor: { f, q }. Falla si no hay conexión. */
+  async function mejor(c, f0) {
+    let L = []; try { L = await Internet.fotos(c); } catch (e) { if (!f0) throw e; } L = [...new Set([...L, ...(f0 ? [f0] : [])].map(grande))].slice(0, 6); let m = null, mal = null; const V = { b: 4, r: 3, n: 2, m: 0 };
+    for (const u of L) { let r; try { r = await de(u); } catch (e) { mal = e; continue; } if (!m || V[r.t] > V[m.q]) m = { f: u, q: r.t }; if (r.t === 'b') break; }
+    if (!m) { if (mal) throw mal; return { f: '', q: 'm' }; } return m.q === 'm' ? { f: '', q: 'm' } : { f: m.f.replace(/\.400\.jpg$/, '.200.jpg'), q: m.q };
+  }
+  /** Una foto elegida a mano (Google o el envase): la misma, limpia. mano: si sale una. */
+  async function dato(url, lado = 240) { try { const r = await mira(await createImageBitmap(await (await fetch(url)).blob())); if (!r.b) return { url, mano: r.t === 'm' }; const m = await createImageBitmap(r.b), k = Math.min(1, lado / Math.max(m.width, m.height)), c = document.createElement('canvas'); c.width = Math.round(m.width * k); c.height = Math.round(m.height * k); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(m, 0, 0, c.width, c.height); m.close(); return { url: c.toDataURL('image/jpeg', .8), mano: false }; } catch (e) { return { url, mano: false }; } }
+  return { de, ya, mejor, dato, mira };
+})();

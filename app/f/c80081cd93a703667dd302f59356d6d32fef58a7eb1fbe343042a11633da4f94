@@ -10,7 +10,7 @@
   <section id="resumen"></section>
   <button id="verMapa" hidden></button><button id="fechaCod" class="lupa">📅 Poner fecha con el código de barras</button>
   <input id="busca" type="search" placeholder="Buscar producto" autocomplete="off" hidden>
-  <div id="lista"></div><button id="imprimir" hidden>🖨️ Imprimir o enviar</button><button id="subidas" hidden>Quién ha subido qué</button><button id="papelera" hidden></button><button id="copia">Copia de seguridad</button><p id="version"></p>
+  <div id="lista"></div><button id="imprimir" hidden>🖨️ Imprimir o enviar</button><button id="malFotos" hidden></button><button id="subidas" hidden>Quién ha subido qué</button><button id="papelera" hidden></button><button id="copia">Copia de seguridad</button><p id="version"></p>
 </main>
 <nav id="barra"><button id="bFoto" class="fuerte"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/></svg>Cámara</button><button id="bGal"><svg viewBox="0 0 24 24"><path d="M7 3h14v14H7zM3 7v14h14M7 14l4-4 4 4 2-2 4 4"/></svg>Galería</button><button id="bArch"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>Archivo</button><button id="bMano"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>A mano</button></nav>
 
@@ -33,5 +33,5 @@
 <div id="nueva" hidden></div>
 <div id="tosta" role="status" hidden></div>
 <script>try{new RegExp('(?<!a)b');if(!window.OffscreenCanvas)throw 1}catch(e){document.body.innerHTML='<p style="padding:40px 24px;font:20px sans-serif">Este móvil o tablet tiene un sistema antiguo y la app no puede funcionar. En iPhone y iPad hace falta iOS 16.4 o posterior: Ajustes, General, Actualización de software.</p>'}</script>
-<script src="albaran.js"></script><script src="pdf.js"></script><script src="plano.js"></script><script src="gente.js"></script><script src="datos.js"></script><script src="fotos.js"></script><script src="estante.js"></script><script src="etiqueta.js"></script><script src="codigos.js"></script><script src="internet.js"></script><script src="app.js"></script>
+<script src="albaran.js"></script><script src="pdf.js"></script><script src="plano.js"></script><script src="gente.js"></script><script src="datos.js"></script><script src="fotos.js"></script><script src="estante.js"></script><script src="etiqueta.js"></script><script src="codigos.js"></script><script src="internet.js"></script><script src="retoque.js"></script><script src="app.js"></script>
 </body></html>
