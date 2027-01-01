@@ -1,14 +1,14 @@
 {
  "app": "caducidades",
- "v": 54,
- "nombre": "0.031 beta",
+ "v": 55,
+ "nombre": "0.032 beta",
  "cambios": [
-  "Cada código de barras es un producto distinto, con su nombre, su foto y sus fechas, aunque el nombre se parezca mucho a otro.",
-  "Si se parece a uno que ya tienes, te lo enseña una sola vez para que le pongas el sabor. Después lo reconoce siempre por el código."
+  "Al separar dos productos que estaban mezclados, te pregunta de cuál es cada fecha: de uno, del otro o de los dos.",
+  "En la pantalla de la fecha ves el código de barras y puedes cambiar el nombre ahí mismo."
  ],
  "f": {
   "albaran.js": "b841c07194171ab74035be7f5c8df91425cab7e0e037e75cf4ccf163a2d0d82b",
-  "app.js": "8a946fdca6d5f44d58ceba2c8f25b3c28662e3064b85fe999590e34b25ae6694",
+  "app.js": "34dd206ae2ce34e5413d762609af2e96dd7dcf280acdea7de26d6af32d6b9232",
   "codigos.js": "5d05547817455c510a952b727016a6ac9d20a8c78b7c8888628b4ec236120158",
   "codigos/LICENSE.txt": "fb506e4ade12d7a9efa67c9d76a9a28c8e15d347ca49a69e48e29b40b34ad2ab",
   "codigos/zxing.js": "456a27a109cfc6019695f19de634e8aac9e92b0b984757036de467a3c4f31057",
@@ -16,7 +16,7 @@
   "datos.js": "47fbfb35a9b873a64c32e7b725e873b549ee3a0b50ec0b291a85dc86d963bda5",
   "elige.js": "0e372fbeff562f6516193dc4cbfc80ccfde3725f33818b095c104e53147bbeab",
   "estante.js": "5e611732258ffd9348b84bb417d316bdce22f842e8a336eec863fc58774c4256",
-  "estilo.css": "d00025693a03d47b449907367548a82ca4c14c3e2e7f935b166dd42d85b5938f",
+  "estilo.css": "9c3436166ad8e3dff8077a2b13448fb784ee73d657a9af0b7e47b4f75c25ea32",
   "etiqueta.js": "fc08f90e6484b3277204616dea0eb179cde01da0067e9b39166711c72390cba2",
   "fonts/b500.woff2": "2bb52fb4fc06f72bb4207d0ef3961530ae27fb9cddbda5581d70b14ba44e3d4e",
   "fonts/b600.woff2": "87bea23eaaaeb69ed2a687734cdb54e8dd37f9abd02b19501d744a20e154e77a",
