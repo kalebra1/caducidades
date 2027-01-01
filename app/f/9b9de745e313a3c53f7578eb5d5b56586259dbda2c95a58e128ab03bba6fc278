@@ -144,7 +144,7 @@ async function coloca(s, ns, despues) {
 }
 /* ----- poner fecha: se lee el código y solo pide la caducidad ----- */
 function ponFechas(s) {
-  const volver = () => s ? verSitio(s) : cierra(); escanea({ tit: s ? 'Poner fecha · ' + Plano.nombre(s) : 'Poner fecha', uno: true, vivo: true, directo: true, volver, al: x => fechaDeCodigo(x, s, volver) });
+  const volver = () => s ? verSitio(s) : cierra(); escanea({ tit: s ? 'Poner fecha · ' + Plano.nombre(s) : 'Poner fecha', mueble: s, uno: true, vivo: true, directo: true, volver, al: x => fechaDeCodigo(x, s, volver) });
 }
 function fechaDeCodigo(x, s, volver) {
   const nom = conocidos(), k0 = Internet.porCodigo(x.c, nom), k = nom.includes(k0) ? k0 : ponFicha(x.n, { n: x.n, foto: x.foto, c: x.c }, nom, [], true), ya = Datos.vivos().filter(p => Datos.clave(p.n) === Datos.clave(k)), F = campoFecha(Codigos.fecha(x.c)), err = el('p', 'err'); err.hidden = true;
@@ -177,7 +177,7 @@ function verPapel(s, L, O, mal) {
 }
 // Códigos de barras para un mueble. pre: los que se han visto en sus fotos, { código: foto }; vivo: abre ya el lector
 function codigosA(s, { vivo, pre = {}, luego } = {}) {
-  escanea({ tit: 'Colocar en ' + Plano.nombre(s), fecha: x => fechaDeCodigo(x, s, () => luego ? luego() : codigosA(s)), vivo, pre: Object.keys(pre), volver: () => luego ? luego() : verSitio(s), al: async L => {
+  escanea({ mueble: s, tit: 'Colocar en ' + Plano.nombre(s), fecha: x => fechaDeCodigo(x, s, () => luego ? luego() : codigosA(s)), vivo, pre: Object.keys(pre), volver: () => luego ? luego() : verSitio(s), al: async L => {
     const nom = conocidos(), T = L.map(x => { const k = Internet.porCodigo(x.c, nom); return { f: pre[x.c], n: nom.includes(k) ? k : ponFicha(x.n, { n: x.n, foto: x.foto, c: x.c }, nom, [], true) }; });
     let n = 0; for (const id of new Set(T.map(t => t.f).filter(Boolean))) { const f = Estante.actuales(s).find(f => f.id === id), l = f ? Estante.puestos(f.p == null ? f.r : f.p) : [], m = T.filter(t => t.f === id && !l.some(x => x.n === t.n)); if (f && m.length) { await apuntaFoto(s, f, [...l, ...m.map(t => ({ n: t.n }))], Estante.puestos(f.n)); n += m.length; } } // el producto se queda con la foto de donde salió
     const F = () => { if (luego) luego(); else verSitio(s); tosta(n ? (n === 1 ? 'Añadido: ' + Internet.completo(T[0].n) : `Añadidos ${n} productos`) : 'Ya estaban en este mueble'); }; const antes = new Set(Estante.actuales(s).flatMap(f => Estante.puestos(f.p)).map(x => x.n)); n += T.filter(t => !antes.has(t.n)).length; await coloca(s, T.map(t => t.n), F); } });
@@ -277,7 +277,7 @@ function entero(m, x, max = 1000) {
 const cerca = (m, x) => x.x == null ? null : { palabras: async () => (await leeCaja(entero(m, x))).lineas.map(l => l.t).join(' '), huella: () => { const e = m.width / 1000, w = Math.min(m.width, x.w * 1.3 * e), h = Math.min(m.height, Math.max(x.h * 1.8, x.w * .5) * e); return Internet.huella(m, Math.max(0, Math.min(m.width - w, x.x * e - w / 2)), Math.max(0, Math.min(m.height - h, x.y * e - h / 2)), w, h); } };
 // Lo hallado r se pone a lo leído n: si es del albarán conserva su nombre por dentro (y su fecha); si no, pasa a llamarse como en internet
 function ponFicha(n, r, nom, otros, aMano) {
-  const a0 = (Internet.de(n) || {}).a, fi = z => ({ n: z.n, f: z.foto || '', l: (Internet.de(n) || {}).l || n, ...(a0 ? { a: a0 } : {}), o: r.o || [], ...(z.c ? { c: z.c } : {}), ...(z.d && !aMano ? { d: true } : {}), ...(aMano ? { m: 1 } : {}) });
+  const a0 = (Internet.de(n) || {}).a, c0 = aMano ? '' : (Internet.de(n) || {}).c, fi = z => ({ n: z.n, f: z.foto || '', l: (Internet.de(n) || {}).l || n, ...(a0 ? { a: a0 } : {}), o: r.o || [], ...(c0 || z.c ? { c: c0 || z.c } : {}), ...(z.d && !aMano ? { d: true } : {}), ...(aMano ? { m: 1 } : {}) });
   if (nom.includes(n)) { Internet.pon(n, fi(r)); return n; }
   let z = r; if (otros.includes(r.n) && !aMano) { const q = (r.o || []).find(y => !otros.includes(y.n) && y.n !== r.n && Internet.nota(n, y.n) > .55); if (!q) return null; z = { ...q, d: true }; }
   const p = z.d && !aMano ? {} : Estante.propone(z.n, nom), k = p.si && !otros.includes(p.si) ? p.si : z.n; Internet.pon(k, fi(z)); return k;
@@ -294,7 +294,7 @@ async function completa() {
       let r = null; try { r = await Internet.mejor(x.n, m && x.x != null && de === f.id ? cerca(m, x) : null); } catch (e) { }
       if (!r) { const v = ((luego.get(x.n) || {}).v || 0) + 1; luego.set(x.n, { v, t: Date.now() + Math.min(10, v) * 45000 }); ahora = ''; refresca(s); if (++mal > 3) { pausa = Date.now() + 60000; break; } continue; }
       mal = 0; if (!puede()) break; const g = Estante.actuales(s).find(y => y.id === f.id), l = g ? Estante.puestos(g.p) : [], nom = conocidos(), y = l.find(y => y.n === x.n); if (!y) continue;
-      const k = r.n ? ponFicha(x.n, r, f.q ? [...nom, x.n] : nom, l.filter(z => z !== y).map(z => z.n)) : null; if (!k) { Internet.pon(x.n, { no: 2, o: r.o }); } else { y.n = k; await apuntaFoto(s, g, l, Estante.puestos(g.n)); cam = true; const z = document.querySelector('.prod'); if (z && z.dataset.n === x.n && !$('#velo').hidden && !(document.activeElement && document.activeElement.tagName === 'INPUT')) vuelveA(s, k); }
+      const k = r.n ? ponFicha(x.n, r, f.q ? [...nom, x.n] : nom, l.filter(z => z !== y).map(z => z.n)) : null; if (!k) { const v = Internet.de(x.n); Internet.pon(x.n, v && !v.no && (v.c || v.a) ? { n: v.n || x.n, l: v.l || x.n, f: v.f || '', o: r.o || [], ...(v.c ? { c: v.c } : {}), ...(v.a ? { a: v.a } : {}) } : { no: 2, o: r.o }); } else { y.n = k; await apuntaFoto(s, g, l, Estante.puestos(g.n)); cam = true; const z = document.querySelector('.prod'); if (z && z.dataset.n === x.n && !$('#velo').hidden && !(document.activeElement && document.activeElement.tagName === 'INPUT')) vuelveA(s, k); }
       ahora = ''; refresca(s);
     }
   } finally { if (m) m.close(); completando = false; ahora = ''; if (cam && $('#velo').hidden) enMapa() ? pintaMapa() : pinta(); }
@@ -316,15 +316,22 @@ async function buscaGoogle(q) {
 }
 /* ----- códigos de barras: con la foto del código sale el producto, con su nombre y su imagen ----- */
 let alCodigo = null;
-function escanea({ tit, uno, al, volver, pre = [], vivo, directo, fecha }) {
+// Código que no está en internet: ¿cuál de los nuestros puede ser? Los de la misma marca (el principio del código es del fabricante) y los de esa estantería van primero
+function candidatos(c, s) {
+  const N = conocidos(), sin = N.filter(n => !(Internet.de(n) || {}).c), ini = c.slice(0, 7), M = new Set(N.filter(n => ((Internet.de(n) || {}).c || '').startsWith(ini)).map(n => Estante.marcaDe(Internet.completo(n)) || Estante.marcaDe(n)).filter(Boolean)), viv = new Set(Datos.vivos().map(p => p.n)), aqui = new Set(s ? Estante.actuales(s).flatMap(f => Estante.puestos(f.p)).map(x => x.n) : []);
+  const R = sin.map(n => { const m = Estante.marcaDe(Internet.completo(n)) || Estante.marcaDe(n); return { n, v: (m && M.has(m) ? 4 : 0) + (aqui.has(n) ? 2 : 0) + (viv.has(n) ? 1 : 0) }; }).sort((a, b) => b.v - a.v || a.n.localeCompare(b.n)); return { buenos: R.filter(r => r.v > 1).slice(0, 5).map(r => r.n), todos: R.map(r => r.n) };
+}
+function escanea({ tit, uno, al, volver, pre = [], vivo, directo, fecha, mueble }) {
   const L = [], C = el('div', 'escaner'), I = campo({ placeholder: 'O escribe el número', inputMode: 'numeric', maxLength: 16, enterKeyHint: 'search' }), M = el('p', 'nota'), viva = () => C.isConnected && !$('#velo').hidden, Z = el('div'), listos = () => L.filter(x => x.n), fin = bot('', 'fuerte', () => { const l = listos(); if (l.length) { fin.disabled = true; localStorage.removeItem('lecturas'); al(uno ? l[0] : l); } }); I.setAttribute('aria-label', 'Número del código de barras');
   const dib = () => {
     if (!viva()) return; Z.replaceChildren(...L.map(x => {
       const q = el('div', 'cen'), f = el('div', 'fila'); if (x.foto) { const i = el('img', 'cara'); i.src = x.foto; i.alt = ''; i.referrerPolicy = 'no-referrer'; i.onerror = () => i.remove(); f.append(i); } f.append(q);
       if (!x.est || x.est === 'busca') q.append(el('b', 'buscando', 'Buscando…')); else if (x.n && !x.mano) q.append(el('b', '', x.n)); else {
-        const N = campo({ value: x.n || '', placeholder: 'Escribe el nombre', maxLength: 78, autocapitalize: 'characters' }); N.oninput = () => { x.n = limpio(N.value); pie(); }; N.setAttribute('list', 'sabidos'); x.mano = true; q.append(el('span', 'comp', x.est === 'red' ? 'No hay respuesta de internet.' : 'No está en las bases de datos.'), N, el('div', 'ops', ...(x.est === 'red' ? [bot('Probar otra vez', '', () => busca(x))] : []), bot('🔍 Buscarlo en Google', '', () => google(x)), bot('📷 Foto del envase', '', () => envase(x))));
+        const N = campo({ value: x.n || '', placeholder: 'Escribe el nombre', maxLength: 78, autocapitalize: 'characters' }); N.oninput = () => { x.n = limpio(N.value); pie(); }; N.setAttribute('list', 'sabidos'); x.mano = true; q.append(el('span', 'comp', x.est === 'red' ? 'No hay respuesta de internet.' : 'No está en internet.'), deLosMios(x), N, el('div', 'ops', ...(x.est === 'red' ? [bot('Probar otra vez', '', () => busca(x))] : []), bot('🔍 Buscarlo en Google', '', () => google(x)), bot('📷 Foto del envase', '', () => envase(x))));
       } q.append(el('span', 'alb', 'Código ' + x.c)); if (fecha && x.n) q.append(el('div', 'ops', bot('📅 Ponerle fecha', '', () => { L.splice(L.indexOf(x), 1); pie(); fecha(x); }))); if (uno && x.n && L.length > 1) q.append(bot('Es este', 'fuerte', () => al(x))); f.append(equis(x.n || x.c, () => { L.splice(L.indexOf(x), 1); dib(); })); return f; })); pie();
   };
+  const deLosMios = x => { const K = candidatos(x.c, mueble), D = el('div', 'mios'); if (!K.todos.length) return ''; const b = n => bot(Internet.completo(n), '', () => esEste(x, n)), pon = (l, mas) => D.replaceChildren(el('b', '', l.length ? '¿Es uno de estos?' : '¿Lo tienes en tu lista?'), el('div', 'ops', ...l.map(b), ...(mas ? [bot(`Ver mis productos sin código (${K.todos.length})`, 'lupa', () => pon(K.todos))] : []))); pon(K.buenos, K.todos.length > K.buenos.length); return D; };
+  const esEste = (x, n) => { const f = Internet.de(n); Internet.pon(n, f && !f.no && f.n ? { ...f, c: x.c } : { n, l: n, c: x.c, solo: 1 }); busca(x); tosta('Aprendido: ' + Internet.completo(n), () => { const g = { ...Internet.de(n) }; delete g.c; Internet.pon(n, g); x.n = ''; x.foto = ''; x.est = 'no'; x.mano = true; dib(); }); };
   const google = async x => { const r = await buscaGoogle(x.c); if (r) { x.n = r.n || x.n; x.foto = r.foto; x.mano = !x.n; dib(); } return r; };
   // los que no están en ninguna base, uno detrás de otro: se toca la foto buena y se abre el siguiente
   const todos = async () => { for (const x of L.filter(x => !x.n && x.est === 'no')) { tosta('Código ' + x.c); if (!await google(x) || !viva()) break; } };
