@@ -6,7 +6,7 @@ const Alb = (() => {
   const iso = (a, m, d) => `${a}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
   function fecha(t) {
     const r = t.match(FE); if (!r) return null;
-    const d = num(r[1]), m = num(r[2]); let a = +r[3]; if (a < 100) a += 2000;
+    let d = num(r[1]), a = +r[3]; const m = num(r[2]); if (a < 100) a += 2000; if (!d && r[1].length === 2 && m > 0 && m < 13) d = new Date(a, m, 0).getDate(); // día 00: final de mes
     if (m < 1 || m > 12 || d < 1 || d > new Date(a, m, 0).getDate()) return null;
     return { f: iso(a, m, d), i: r.index, n: r[0].length };
   }
@@ -165,7 +165,7 @@ const Alb = (() => {
     for (let m = 1; m <= 12; m++) {
       const extra = m === mes ? 0 : .9, ult = new Date(an, m, 0).getDate(), ms = m < 10 ? [m, '0' + m] : [m], F = [];
       for (let d = 1; d <= ult; d++) for (const D of d < 10 ? [d, '0' + d] : [d]) { if (m === mes) F.push([`${D}`, d]); for (const M of ms) F.push([`${D}/${M}`, d], [`${D}-${M}`, d], [`${D}/${M}/${yy}`, d], [`${D}-${M}/${yy}`, d]); }
-      for (const M of ms) F.push([`FIN/${M}`, ult]); if (m === mes) F.push(['FINMES', ult], ['FIN', ult]);
+      for (const M of ms) F.push([`FIN/${M}`, ult], [`00/${M}`, ult], [`00/${M}/${yy}`, ult]); if (m === mes) F.push(['FINMES', ult], ['FIN', ult]);
       for (const [f, d] of F) R.push([dist(t, f, parec) + extra, m, d]);
     }
     R.sort((a, b) => a[0] - b[0]); const [c, m, d] = R[0], otra = R.find(x => x[1] !== m || x[2] !== d);

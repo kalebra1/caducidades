@@ -1,14 +1,13 @@
 {
  "app": "caducidades",
- "v": 52,
- "nombre": "0.029 beta",
+ "v": 53,
+ "nombre": "0.030 beta",
  "cambios": [
-  "Varias fechas del mismo producto: después de leer el código y poner la fecha eliges «poner otra fecha», «seguir con otro producto» o «terminar». También al meterlo a mano.",
-  "Ves todas las fechas que tiene cada producto y quitas con la X la que ya no quede."
+  "Fecha de caducidad con día 00: «00 02 27» es hasta final de ese mes, y pone solo el último día (28, 29, 30 o 31)."
  ],
  "f": {
-  "albaran.js": "84eb328284121c4582788470399906ee35c49803d0411f305dacc3dafa5c3722",
-  "app.js": "ba04d483c41f597bbbfc8bf0d35eeafa065481d57dd9995bd232856dc3a0b534",
+  "albaran.js": "b841c07194171ab74035be7f5c8df91425cab7e0e037e75cf4ccf163a2d0d82b",
+  "app.js": "807808a50761269ac426cecc12b70fa3b4bbf5f2aaf2559fe01ada78ad4ddb75",
   "codigos.js": "5d05547817455c510a952b727016a6ac9d20a8c78b7c8888628b4ec236120158",
   "codigos/LICENSE.txt": "fb506e4ade12d7a9efa67c9d76a9a28c8e15d347ca49a69e48e29b40b34ad2ab",
   "codigos/zxing.js": "456a27a109cfc6019695f19de634e8aac9e92b0b984757036de467a3c4f31057",
@@ -17,7 +16,7 @@
   "elige.js": "0e372fbeff562f6516193dc4cbfc80ccfde3725f33818b095c104e53147bbeab",
   "estante.js": "57faef79dc4c92e2d57960a6a967a9935d94788ccd9bb685975094c7adebecd3",
   "estilo.css": "9a48ecdc8d56590f2bee9ac69e54a369c7cb15b8c5825ba775465960a7c35949",
-  "etiqueta.js": "2492046462ad81b5e307d642ee0916bc58e760ad94ca5c401227f5dd83202d57",
+  "etiqueta.js": "fc08f90e6484b3277204616dea0eb179cde01da0067e9b39166711c72390cba2",
   "fonts/b500.woff2": "2bb52fb4fc06f72bb4207d0ef3961530ae27fb9cddbda5581d70b14ba44e3d4e",
   "fonts/b600.woff2": "87bea23eaaaeb69ed2a687734cdb54e8dd37f9abd02b19501d744a20e154e77a",
   "fonts/b700.woff2": "988f33884418f5bf58b16429866b8aa53e1327c2cdfac43a09a00c86e1a3a133",

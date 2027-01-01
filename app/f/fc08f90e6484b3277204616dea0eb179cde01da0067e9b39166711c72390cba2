@@ -10,7 +10,7 @@ const Etiqueta = (() => {
   const iso = (a, m, d) => { a = +a; if (a < 100) a += 2000; m = +m; d = +d; return m > 0 && m < 13 && d > 0 && d <= new Date(a, m, 0).getDate() ? `${a}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : null; };
   // «26/11/27», y también con las barras mal leídas: «26H1/27», «2505/29», «70/11F27»
   function fechaDe(t) {
-    const r = pl(t).replace(/[OQ]/g, '0'); let m = r.match(/(?<!\d)(\d{2})\s?[\/.\-]\s?(\d{2})\s?[\/.\-]\s?(20\d\d|\d\d)(?!\d)/); if (m) { const f = iso(m[3], m[2], m[1]); if (f) return { f, bien: true }; }
+    const r = pl(t).replace(/[OQ]/g, '0'); let m = r.match(/(?<!\d)(\d{2})\s?[\/.\-]\s?(\d{2})\s?[\/.\-]\s?(20\d\d|\d\d)(?!\d)/); if (m) { const f = iso(m[3], m[2], m[1] === '00' ? new Date(2000 + m[3] % 100, +m[2], 0).getDate() : m[1]); if (f) return { f, bien: true }; }
     m = r.match(/(?<!\d)([0-3]\d)[\/.\-HIL1F]?([01HIL]\d)[\/.\-HIL1F]?(\d\d)(?!\d)/); if (m) { const f = iso(m[3], m[2].replace(/[HIL]/, '1'), m[1]); if (f) return { f, bien: false }; } return null;
   }
   const gs1De = t => { const m = String(t).replace(/\s/g, '').match(/\((15|17)\)(\d{2})(\d{2})(\d{2})/); if (!m) return null; return iso(m[2], m[3], m[4] === '00' ? new Date(2000 + +m[2], +m[3], 0).getDate() : m[4]); };
