@@ -217,6 +217,18 @@ function codigosA(s, { vivo, pre = {}, luego } = {}) {
     let n = 0; for (const id of new Set(T.map(t => t.f).filter(Boolean))) { const f = Estante.actuales(s).find(f => f.id === id), l = f ? Estante.puestos(f.p == null ? f.r : f.p) : [], m = T.filter(t => t.f === id && !l.some(x => x.n === t.n)); if (f && m.length) { await apuntaFoto(s, f, [...l, ...m.map(t => ({ n: t.n }))], Estante.puestos(f.n)); n += m.length; } } // el producto se queda con la foto de donde salió
     const F = () => { if (luego) luego(); else verSitio(s); tosta(n ? (n === 1 ? 'Añadido: ' + Internet.completo(T[0].n) : `Añadidos ${n} productos`) : 'Ya estaban en este mueble'); }; const antes = new Set(Estante.actuales(s).flatMap(f => Estante.puestos(f.p)).map(x => x.n)); n += T.filter(t => !antes.has(t.n)).length; await coloca(s, T.map(t => t.n), F); } });
 }
+/** Se quita de este mueble. Si no está en ningún otro, se ha terminado: fuera también sus fechas. */
+async function sacaDe(s, n, quitaDe) {
+  await quitaDe(n); Estante.olvida(); const a = Datos.sitio(n), R = [...new Set([...(Estante.donde(n) || []), ...(a && a.fijo ? a.ss : [])])].filter(x => x !== s), v = Internet.completo(n);
+  if (R.length) return tosta(`Quitado de este mueble: ${v}. Sigue en ${donde(R)}`);
+  const P = Datos.vivos().filter(p => Datos.clave(p.n) === Datos.clave(n)), ids = P.map(p => p.id), nf = P.filter(p => p.f).length; if (ids.length) Datos.quita(ids); pinta(); if (enMapa()) pintaMapa();
+  tosta('Eliminado: ' + v + (nf ? nf > 1 ? ` y sus ${nf} fechas` : ' y su fecha' : ''), async () => { if (ids.length) Datos.vuelve(ids); await meteEnMueble(s, [n]); pinta(); if (enMapa()) pintaMapa(); const D = document.querySelector('.listam'); if (D && D.dataset.s === s) D.replaceWith(listaMueble(s)); });
+}
+// Los que se quitaron de su estantería con versiones anteriores y siguen con fechas: se pregunta una vez
+function sobrantes() {
+  if (Datos.lee('sobrantes', 0) || !$('#velo').hidden) return; const P = Datos.vivos().filter(p => p.f && Datos.sinMueble(p.n)); if (!P.length) return Datos.pon('sobrantes', 1);
+  const N = [...new Set(P.map(p => p.n))]; abre(el('h2', '', N.length > 1 ? `${N.length} productos quitados siguen con fecha` : 'Un producto quitado sigue con fecha'), el('p', '', 'Los quitaste de su estantería y no están en ninguna otra, pero sus fechas seguían guardadas.'), el('ul', 'nombres', ...N.map(n => el('li', '', `${Internet.completo(n)}: ${P.filter(p => p.n === n).map(p => bonita(p.f)).join(', ')}`))), el('div', 'bts grandes', bot('Eliminarlos', 'fuerte', () => { Datos.pon('sobrantes', 1); cierra(); quita(P); }), bot('Dejarlos', '', () => { Datos.pon('sobrantes', 1); cierra(); })));
+}
 function listaMueble(s, foco) {
   const D = el('div', 'listam'); D.dataset.s = s; const F = Estante.actuales(s), nom = conocidos(), otra = f => { const n = listaMueble(s, f); D.replaceWith(n); if (f) { const i = n.querySelector('.mete input'); i.focus({ preventScroll: true }); i.scrollIntoView({ block: 'center' }); } if (enMapa()) pintaMapa(); };
   const V = new Map(); for (const f of F.slice().sort((a, b) => (a.d || a.s) - (b.d || b.s))) for (const x of Estante.puestos(f.p)) x.n === '?' || V.has(x.n) || V.set(x.n, { n: x.n });
@@ -239,9 +251,9 @@ await meteEnMueble(s, [v]); return true; };
   let i = 0; for (const x of V.values()) {
     const cen = el('div', 'cen'), fi = Internet.de(x.n), abreP = () => verProducto(s, x.n, quitaDe), b = bot(fi && fi.n || x.n, 'nom', abreP); cen.append(b); if (fi && fi.n && fi.n !== x.n) cen.append(el('span', 'alb', 'Escrito: ' + x.n)); if (fi && fi.d) cen.append(el('span', 'comp', 'Compruébalo: puede ser otro parecido')); if (como(x.n)) cen.append(el('span', 'alb', como(x.n)));
     if (x.p) { const t = Datos.sitio(x.n).ss.filter(y => y !== s); cen.append(el('span', '', (x.p.f ? `${falta(x.p.f)} · ${bonita(x.p.f)}` : 'Sin fecha') + (t.length ? ` · también en ${donde(t)}` : ''))); }
-    const fila = el('div', 'fila toca', el('i', 'num', '' + ++i), ...cara(x.n, true), cen, equis(x.n + ' de este mueble', async () => { await quitaDe(x.n); otra(); tosta('Quitado de este mueble: ' + x.n); })); fila.dataset.n = x.n; fila.onclick = e => { if (!e.target.closest('button')) abreP(); }; D.append(fila);
+    const fila = el('div', 'fila toca', el('i', 'num', '' + ++i), ...cara(x.n, true), cen, equis(x.n + ' de este mueble', async () => { await sacaDe(s, x.n, quitaDe); otra(); })); fila.dataset.n = x.n; fila.onclick = e => { if (!e.target.closest('button')) abreP(); }; D.append(fila);
   }
-  D.append(el('p', 'nota', V.size ? 'Toca un producto para ver su ficha. La X lo quita solo de este mueble.' : 'Todavía no hay ninguno.')); return D;
+  D.append(el('p', 'nota', V.size ? 'Toca un producto para ver su ficha. La X lo quita de este mueble; si no está en otro, se elimina con sus fechas.' : 'Todavía no hay ninguno.')); return D;
 }
 /* ----- fotos de los muebles ----- */
 const cuando = s => new Date(s).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -431,7 +443,7 @@ function verProducto(s, n, quitaDe) {
   if (nom.includes(n) && visible !== n) D.append(dato('En el albarán', n)); else if (fi && fi.l && fi.l !== visible) D.append(dato('Leído en tu foto', fi.l)); if (fi && fi.c) D.append(dato('Código', fi.c)); if (p) { const T = Datos.vivos().filter(y => y.n === n && y.f).sort((a, b) => a.f < b.f ? -1 : 1); D.append(dato('Caduca', T.length ? T.map(y => `${bonita(y.f)} (${falta(y.f).toLowerCase()})`).join(' · ') : 'sin fecha')); }
   if (!mio) D.append(el('p', 'nota', 'Solo lo puede cambiar quien subió la foto.')); D.append(B); if (O.length && mio) D.append(el('b', '', '¿Es otro? Toca el bueno:'), G); if (O.length || fi && /^http/.test(fi.f)) D.append(el('p', 'nota', 'Datos y fotos: Open Food Facts y ProductGuru (myproduct.guru)'));
   const X = $('#velo').hidden ? 0 : ($('#hojita .prod') || {}).dataset ? $('#hojita').scrollTop : 0; if (!mio) N.disabled = true;
-  abre(el('h2', '', visible), D, el('div', 'bts', bot('Quitar del mueble', 'no', async () => { await quitaDe(n); if (enMapa()) pintaMapa(); verSitio(s); tosta('Quitado de este mueble: ' + visible); }), bot('Volver', '', () => vuelveA(s, n)))); $('#hojita').scrollTop = X;
+  abre(el('h2', '', visible), D, el('div', 'bts', bot('Quitar del mueble', 'no', async () => { await sacaDe(s, n, quitaDe); if (enMapa()) pintaMapa(); verSitio(s); }), bot('Volver', '', () => vuelveA(s, n)))); $('#hojita').scrollTop = X;
 }
 // La foto de internet, grande
 function verDeRed(u, t) { const V = $('#visor'), i = el('img'), sal = () => { V.hidden = true; V.cierra = null; V.replaceChildren(); }; i.alt = t; i.referrerPolicy = 'no-referrer'; i.onerror = () => { i.onerror = null; i.src = u; }; i.src = u.replace(/\.200\.jpg$/, '.400.jpg'); V.replaceChildren(el('div', 'cab', el('b', '', t), bot('Cerrar', '', sal)), el('div', 'rollo grandef', i)); V.cierra = sal; V.hidden = false; }
@@ -968,6 +980,7 @@ window.atras = () => { if (!$('#visor').hidden) { if ($('#visor').cierra) { cons
 let dia = hoy(); const vuelve = () => { if (document.hidden) return; if (dia !== hoy()) { dia = hoy(); if ($('#velo').hidden) pinta(); } Datos.sincroniza(); completa(); };
 document.addEventListener('visibilitychange', vuelve); addEventListener('online', vuelve); setInterval(vuelve, 15000);
 pinta(); pintaBorrador(); pintaRed(); Datos.sincroniza();
+setTimeout(() => { if (!$('#inicio').hidden && !leyendo) sobrantes(); }, 2500);
 
 /* ---------- versión web: iPhone, tablet, ordenador o cualquier móvil ---------- */
 if (!window.Android && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {

@@ -1,0 +1,73 @@
+// Lista de productos: se guarda en el móvil y, si hay código de lista, se comparte por internet.
+const Datos = (() => {
+  const lee = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  const pon = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  let items = lee('items', {}), sucio = lee('sucio', {}), hasta = lee('hasta', 0), oye = () => {}, curso = null;
+  let sit = lee('sitios', {}), fam = lee('familias', {});   // por nombre: dónde va y de qué grupo es
+  const nuevoId = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b & 31]).join('');
+  const clave = t => t.toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g, '');
+  // lo quitado queda 30 días en la papelera; q = cuándo se quitó (0 = no enseñarlo)
+  { let c = false; for (const id in items) { const p = items[id]; if (p.b && p.q == null) { p.q = Date.now(); c = true; } if (p.b && p.q < Date.now() - 60 * 864e5 && !sucio[id]) { delete items[id]; c = true; } } if (c) pon('items', items); }
+  function guarda() { const ok = pon('items', items) && pon('sucio', sucio) && pon('hasta', hasta); if (!ok) oye('lleno'); return ok; }
+  const vivos = () => Object.entries(items).filter(([, p]) => !p.b).map(([id, p]) => ({ id, ...p })).sort((a, b) => a.f < b.f ? -1 : a.f > b.f ? 1 : a.n.localeCompare(b.n));
+  const yo = () => Gente.yo ? { u: Gente.yo.uid } : {}; // quién lo ha tocado
+  function cambia(id, c) { items[id] = { ...items[id], ...c, ...yo() }; sucio[id] = nuevoId(6); guarda(); sincroniza(); }
+  // un producto puede estar en varios muebles: siempre una lista
+  const lst = s => [...new Set([].concat(s || []).filter(x => typeof x === 'string' && Plano.sitios.includes(x)))].sort((a, b) => Plano.VUELTA.indexOf(a) - Plano.VUELTA.indexOf(b)), vale = s => lst(s).length > 0;
+  function sitio(n) { const k = clave(n); if (vale(sit[k])) return { ss: lst(sit[k]), fijo: true }; const a = Estante.donde(n) || (Array.isArray(sit[k]) ? null : Plano.adivina(n, fam[k])); /* vacío: alguien lo quitó de donde se suponía */ return a ? { ss: lst(a), fijo: false } : null; }
+  function ponSitio(ns, s) { const K = new Set(ns.map(clave)); for (const k of K) sit[k] = lst(s); pon('sitios', sit); for (const id in items) if (!items[id].b && K.has(clave(items[id].n))) sucio[id] = nuevoId(6); guarda(); sincroniza(); }
+  function toca(n) { const q = clave(n); let c = false; for (const id in items) if (!items[id].b && clave(items[id].n) === q) { sucio[id] = nuevoId(6); c = true; } if (c) { guarda(); sincroniza(); } } // su foto o su nombre completo han cambiado
+  function ponFam(n, f) { if (f) { fam[clave(n)] = f.slice(0, 40); pon('familias', fam); } }
+  const copia = () => JSON.stringify({ app: 'caducidades', v: 1, hecha: new Date().toISOString(), items: vivos().map(({ id, n, f }) => ({ id, n, f })), sitios: sit, familias: fam });
+  function recupera(t) {
+    let d; try { d = JSON.parse(t); } catch (e) { } if (!d || d.app !== 'caducidades' || !Array.isArray(d.items)) throw Error('Ese archivo no es una copia de Caducidades.');
+    let n = 0; for (const p of d.items) {
+      if (!p || typeof p.n !== 'string' || !p.n.trim() || !/^(\d{4}-\d\d-\d\d)?$/.test(p.f) || existe(p.n, p.f)) continue;
+      const id = /^[a-z0-9]{12}$/.test(p.id) && !items[p.id] ? p.id : nuevoId(12); items[id] = { n: p.n.slice(0, 200), f: p.f }; sucio[id] = nuevoId(6); n++;
+    }
+    for (const [k, s] of Object.entries(d.sitios || {})) if (vale(s) && !sit[k]) sit[k] = lst(s);
+    for (const [k, f] of Object.entries(d.familias || {})) if (typeof f === 'string' && !fam[k]) fam[k] = f.slice(0, 40);
+    pon('sitios', sit); pon('familias', fam); guarda(); sincroniza(); return n;
+  }
+  const pone = (n, f, o) => { const id = nuevoId(12); items[id] = { n, f, ...(o ? { o } : {}), ...(Gente.yo ? { c: Gente.yo.uid, u: Gente.yo.uid } : {}) }; sucio[id] = nuevoId(6); return id; };
+  const existe = (n, f) => vivos().find(p => p.f === f && clave(p.n) === clave(n));
+
+  const ruta = () => `listas/${Gente.clave}/items`;
+  function sincroniza() { if (!Gente.yo) return Promise.resolve(); if (curso) { curso.otra = true; return curso; } const p = curso = vuelta().finally(() => { curso = null; if (p.otra) sincroniza(); }); return p; }
+  async function vuelta() {
+    const c0 = Gente.clave, soy = Gente.yo.uid;
+    try {
+      const mandar = Object.entries(sucio).filter(([id]) => items[id]);
+      if (mandar.length) {
+        const c = {}; for (const [id] of mandar) { const p = items[id]; c[id] = { n: p.n, f: p.f, b: !!p.b, q: p.b ? p.q || 0 : null, l: sit[clave(p.n)] || null, g: fam[clave(p.n)] || null, c: p.c || soy, u: soy, o: p.o || null, i: p.b ? null : Internet.para([p.n]), s: Gente.HORA }; }
+        await Gente.bd(ruta(), { method: 'PATCH', body: JSON.stringify(c) });
+        if (Gente.clave !== c0) return;
+        for (const [id, v] of mandar) if (sucio[id] === v) delete sucio[id];
+      }
+      const n = await Gente.bd(ruta(), {}, `&orderBy="s"&startAt=${hasta}`); if (Gente.clave !== c0) return;
+      let cam = false;
+      for (const [id, p] of Object.entries(n || {})) {
+        if (!p || typeof p.n !== 'string' || !/^(\d{4}-\d\d-\d\d)?$/.test(p.f)) continue;
+        if (p.s > hasta) hasta = p.s;
+        Gente.conoce(p.u); Gente.conoce(p.c);
+        if (sucio[id]) continue; const a = items[id], kl = clave(p.n); if (p.l && typeof p.l === 'object') p.l = Object.values(p.l);
+        if (vale(p.l) && lst(sit[kl]).join() !== lst(p.l).join()) { sit[kl] = lst(p.l); pon('sitios', sit); cam = true; } if (typeof p.g === 'string' && !fam[kl]) { fam[kl] = p.g; pon('familias', fam); }
+        if (typeof p.i === 'string' && Internet.trae([p.i])) cam = true;
+        if (!a || a.n !== p.n || a.f !== p.f || !!a.b !== !!p.b) cam = true;
+        items[id] = { n: p.n, f: p.f, ...(p.c ? { c: p.c } : {}), ...(p.u ? { u: p.u } : {}), ...(p.o ? { o: p.o } : {}), ...(p.b ? { b: true, q: +p.q || 0 } : {}) };
+      }
+      guarda(); await Gente.va(); if (cam) oye('datos'); Fotos.sincroniza();
+    } catch (e) { if (Gente.clave === c0) await Gente.va(e); }
+  }
+  return {
+    vivos, sitio, toca, ponSitio, ponFam, copia, recupera, grupoDe: n => fam[clave(n)] || null, get nombres() { return Object.values(items).map(p => p.n); }, get conFecha() { return Object.values(items).filter(p => p.f).map(p => p.n); }, existe, clave, sincroniza, sinMueble: n => Array.isArray(sit[clave(n)]) && !vale(sit[clave(n)]) && !Estante.donde(n),
+    empieza(funda) { hasta = 0; sucio = {}; if (funda) for (const id in items) { if (!items[id].b) sucio[id] = nuevoId(6); } else items = {}; guarda(); },
+    delPedido: o => vivos().filter(p => p.o === o),
+    anade(ps) { const ids = ps.map(p => pone(p.n, p.f, p.o)); guarda(); sincroniza(); return ids; },
+    get papelera() { return Object.entries(items).filter(([, p]) => p.b && p.q > Date.now() - 30 * 864e5).map(([id, p]) => ({ id, ...p })).sort((a, b) => b.q - a.q); },
+    cambia, quita: (ids, callado) => { for (const id of ids) { items[id] = { ...items[id], ...yo(), b: true, q: callado ? 0 : Date.now() }; sucio[id] = nuevoId(6); } guarda(); sincroniza(); },
+    vuelve: ids => { for (const id of ids) { const { b, q, ...p } = items[id]; items[id] = { ...p, ...yo() }; sucio[id] = nuevoId(6); } guarda(); sincroniza(); },
+    get pendientes() { return Object.keys(sucio).length; },
+    alCambiar(f) { oye = f; }, lee, pon,
+  };
+})();

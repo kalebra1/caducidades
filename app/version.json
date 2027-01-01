@@ -1,19 +1,19 @@
 {
  "app": "caducidades",
- "v": 55,
- "nombre": "0.032 beta",
+ "v": 56,
+ "nombre": "0.033 beta",
  "cambios": [
-  "Al separar dos productos que estaban mezclados, te pregunta de cuál es cada fecha: de uno, del otro o de los dos.",
-  "En la pantalla de la fecha ves el código de barras y puedes cambiar el nombre ahí mismo."
+  "Al quitar un producto de su estantería, si no está en ninguna otra, se elimina del todo con sus fechas de caducidad. Con «Deshacer» vuelve todo.",
+  "Si quedaban fechas de productos que ya habías quitado, te los enseña una vez para eliminarlos."
  ],
  "f": {
   "albaran.js": "b841c07194171ab74035be7f5c8df91425cab7e0e037e75cf4ccf163a2d0d82b",
-  "app.js": "34dd206ae2ce34e5413d762609af2e96dd7dcf280acdea7de26d6af32d6b9232",
+  "app.js": "db1178a2989cf9ed4bf35edb6c0f9b231ccd89d1f61a026de4b65820680cad6b",
   "codigos.js": "5d05547817455c510a952b727016a6ac9d20a8c78b7c8888628b4ec236120158",
   "codigos/LICENSE.txt": "fb506e4ade12d7a9efa67c9d76a9a28c8e15d347ca49a69e48e29b40b34ad2ab",
   "codigos/zxing.js": "456a27a109cfc6019695f19de634e8aac9e92b0b984757036de467a3c4f31057",
   "codigos/zxing.wasm": "98354cd653ca45dd875673c34ab4b0e995672f3eda758d6ab79a1ed8b77811f1",
-  "datos.js": "47fbfb35a9b873a64c32e7b725e873b549ee3a0b50ec0b291a85dc86d963bda5",
+  "datos.js": "0fe552798a02a3f78947067c1e9c23a0e57b947fed6a4b27890aceb035f0affb",
   "elige.js": "0e372fbeff562f6516193dc4cbfc80ccfde3725f33818b095c104e53147bbeab",
   "estante.js": "5e611732258ffd9348b84bb417d316bdce22f842e8a336eec863fc58774c4256",
   "estilo.css": "9c3436166ad8e3dff8077a2b13448fb784ee73d657a9af0b7e47b4f75c25ea32",
