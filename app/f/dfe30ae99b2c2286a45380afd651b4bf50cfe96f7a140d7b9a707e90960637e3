@@ -66,7 +66,7 @@ const Internet = (() => {
   }
   // Ficha de cada producto: n nombre completo, f foto, l lo que se leyó, d sin confirmar, m puesto a mano, no: no está en internet, o los otros que salieron
   const F = Datos.lee('fichas', {}), guardaF = () => Datos.pon('fichas', F), k = n => Datos.clave(n);
-  const de = n => F[k(n || '')] || null, ponF = (n, x) => { F[k(n)] = { ...x, s: Date.now() }; guardaF(); if (!x.no) Datos.toca(n); if (x.c) { clearTimeout(reloj); reloj = setTimeout(guardaCods, 1200); } };
+  const de = n => F[k(n || '')] || null, ponF = (n, x) => { F[k(n)] = { ...x, s: Date.now() }; guardaF(); if (!x.no) Datos.toca(n); if (x.c) { Estante.olvida(); clearTimeout(reloj); reloj = setTimeout(guardaCods, 1200); } };
   // Libreta de códigos: cada código que se aprende queda guardado para siempre y para todos, aunque el producto ya no esté en la lista ni en ninguna estantería
   let reloj = 0;
   async function guardaCods() {
@@ -77,10 +77,14 @@ const Internet = (() => {
   }
   const falta = n => { const x = de(n); return !x || !!x.solo || !!x.no && (x.no !== 2 || x.s < Date.now() - 7 * 864e5); };
   const para = ns => { const r = {}; for (const n of ns) { const x = de(n); if (x && !x.no) { const { o, ...y } = x; r[k(n)] = y; } } return Object.keys(r).length ? JSON.stringify(r) : null; };
-  function trae(ts) { let c = false; for (const t of ts) { let r; try { r = JSON.parse(t); } catch (e) { continue; } for (const [q, x] of Object.entries(r || {})) if (x && typeof x === 'object' && +x.s && (!F[q] || F[q].s < x.s)) { const g = v => typeof v === 'string' ? v.slice(0, 200) : ''; F[q] = { n: g(x.n), f: /^(https:\/\/[a-z]+\.open(?:food|beauty|products|petfood)facts\.org\/[\x21-\x7e]{1,300}|data:image\/jpeg;base64,[A-Za-z0-9+\/=]{50,40000})$/.test(x.f) ? x.f : '', l: g(x.l), ...(x.d ? { d: true } : {}), ...(x.m ? { m: 1 } : {}), ...(/^\d{8,14}$/.test(x.c) ? { c: x.c } : {}), ...(/^\d{5,7}$/.test(x.a) ? { a: x.a } : {}), ...(x.solo ? { solo: 1 } : {}), s: +x.s }; c = true; } } if (c) guardaF(); return c; }
+  function trae(ts) { let c = false; for (const t of ts) { let r; try { r = JSON.parse(t); } catch (e) { continue; } for (const [q, x] of Object.entries(r || {})) if (x && typeof x === 'object' && +x.s && (!F[q] || F[q].s < x.s)) { const g = v => typeof v === 'string' ? v.slice(0, 200) : ''; F[q] = { n: g(x.n), f: /^(https:\/\/[a-z]+\.open(?:food|beauty|products|petfood)facts\.org\/[\x21-\x7e]{1,300}|data:image\/jpeg;base64,[A-Za-z0-9+\/=]{50,40000})$/.test(x.f) ? x.f : '', l: g(x.l), ...(x.d ? { d: true } : {}), ...(x.m ? { m: 1 } : {}), ...(x.v ? { v: 1 } : {}), ...(/^\d{8,14}$/.test(x.c) ? { c: x.c } : {}), ...(/^\d{5,7}$/.test(x.a) ? { a: x.a } : {}), ...(x.solo ? { solo: 1 } : {}), s: +x.s }; c = true; } } if (c) guardaF(); return c; }
   const otraVez = ns => { for (const n of ns) { const x = de(n); if (x && x.no) delete F[k(n)]; } guardaF(); };
   const vacia = () => { for (const o of [F, mem]) for (const q in o) delete o[q]; vistas.clear(); guardaF(); Datos.pon('hallados3', mem); };
   // un producto que ya se conoce por su código: cómo se llama en la lista
-  const porCodigo = (c, ns) => ns.find(n => (de(n) || {}).c === c) || (Object.values(F).find(x => x.c === c && x.n) || {}).n || '';
-  return { codigo, porCodigo, vacia, otraVez, busca, mejor, nombre, nota, huella, de, pon: ponF, falta, para, trae, completo: n => (de(n) || {}).n || n };
+  // v: el código se ha leído del envase (los de antes, puestos a mano, también valen). Los que salen al buscar por el nombre son solo una pista
+  const leido = x => x && x.c && (x.v || x.m) ? x.c : '', codDe = n => leido(de(n));
+  const porCodigo = (c, ns) => { const R = Object.entries(F).filter(([, x]) => leido(x) === c).sort((a, b) => b[1].s - a[1].s); for (const [q, x] of R) { const n = ns.find(n => k(n) === q); if (n) return n; } return R.length ? R[0][1].l && k(R[0][1].l) === R[0][0] ? R[0][1].l : R[0][1].n : ''; };
+  /** Dos productos con códigos distintos nunca son el mismo, por mucho que se parezca el nombre. */
+  const distintos = (a, b) => { const x = codDe(a), y = codDe(b); return !!x && !!y && x !== y; };
+  return { codigo, porCodigo, codDe, distintos, vacia, otraVez, busca, mejor, nombre, nota, huella, de, pon: ponF, falta, para, trae, completo: n => (de(n) || {}).n || n };
 })();

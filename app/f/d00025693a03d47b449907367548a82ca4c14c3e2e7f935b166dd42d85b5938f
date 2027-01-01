@@ -99,3 +99,4 @@ img.cara{flex:none;width:52px;height:60px;object-fit:contain;background:#fff;bor
 #comprobar .duda{border-left-color:#d8131c}#comprobar .bts.dentro{padding:12px 14px;margin:0;border-top:1px solid var(--linea)}
 .mios{margin:6px 0;padding:10px;border-radius:12px;background:var(--f,#eef4ef);border:1px solid var(--linea)}.mios .ops{margin-top:8px;max-height:46vh;overflow:auto}.mios .ops button{text-align:left}
 .tresb{display:grid;gap:10px;margin-top:14px}.tresb button{min-height:54px;font-weight:700;width:100%;border-radius:12px;background:#e6ebe5}.tresb .fuerte{background:var(--marca);color:#fff}.tresb .azul{background:#1f5fa8;color:#fff}.tresb .lupa{background:none}.err.bien{color:#176b35;background:none}.fechas{margin:8px 0}.fechas .p{display:flex;align-items:center;margin:0}.fechas .d span{font-size:18px;font-weight:600;color:var(--tinta)}.fechas .d{flex:1}
+.sep{display:block;margin:14px 0 6px}
