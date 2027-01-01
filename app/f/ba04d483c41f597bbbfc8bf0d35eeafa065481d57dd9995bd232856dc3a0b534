@@ -147,15 +147,21 @@ function ponFechas(s) {
   const volver = () => s ? verSitio(s) : cierra(); escanea({ tit: s ? 'Poner fecha · ' + Plano.nombre(s) : 'Poner fecha', mueble: s, uno: true, vivo: true, directo: true, volver, al: x => fechaDeCodigo(x, s, volver) });
 }
 function fechaDeCodigo(x, s, volver) {
-  const nom = conocidos(), k0 = Internet.porCodigo(x.c, nom), k = nom.includes(k0) ? k0 : ponFicha(x.n, { n: x.n, foto: x.foto, c: x.c }, nom, [], true), ya = Datos.vivos().filter(p => Datos.clave(p.n) === Datos.clave(k)), F = campoFecha(Codigos.fecha(x.c)), err = el('p', 'err'); err.hidden = true;
-  const guarda = otro => {
-    const f = F.value; err.textContent = F.mal ? 'La fecha no está completa. Escribe día, mes y año, por ejemplo 21 02 27.' : !f ? 'Falta la fecha de caducidad.' : ''; err.hidden = !err.textContent; if (!err.hidden) return;
-    const sigue = () => { pinta(); if (enMapa()) pintaMapa(); const fin = () => { otro ? ponFechas(s) : volver(); tosta(`${Internet.completo(k)}: ${bonita(f)}`); }; s ? coloca(s, [k], fin) : fin(); }, nueva = () => { Datos.anade([{ n: k, f }]); sigue(); };
-    const con = ya.filter(p => p.f), sin = ya.find(p => !p.f); if (ya.some(p => p.f === f)) return sigue(); if (sin) { Datos.cambia(sin.id, { n: sin.n, f }); return sigue(); } if (!con.length) return nueva();
-    abre(el('h2', '', 'Ya tenía otra fecha'), el('div', 'tarj', ...cara(k)), el('p', '', `Tenías ${con.map(p => bonita(p.f)).join(' y ')}. La nueva es ${bonita(f)}.`), el('div', 'bts grandes', bot('Cambiar la fecha', '', () => { const p = con.sort((a, b) => a.f < b.f ? -1 : 1)[0]; Datos.cambia(p.id, { n: p.n, f }); sigue(); }), bot('Tengo de las dos', 'fuerte', nueva)));
+  const nom = conocidos(), k0 = Internet.porCodigo(x.c, nom), k = nom.includes(k0) ? k0 : ponFicha(x.n, { n: x.n, foto: x.foto, c: x.c }, nom, [], true); pideFechas({ k, s, volver, f0: Codigos.fecha(x.c), otro: () => ponFechas(s) });
+}
+/** Fechas de un producto: puede tener varias. otro: qué hacer para seguir con el siguiente producto. */
+function pideFechas({ k, s, volver, f0 = '', otro, hechas = 0 }) {
+  const mias = () => Datos.vivos().filter(p => Datos.clave(p.n) === Datos.clave(k)), F = campoFecha(f0), err = el('p', 'err'), Z = el('div', 'fechas'), nombre = Internet.completo(k); err.hidden = true;
+  const dib = () => { const L = mias().filter(p => p.f).sort((a, b) => a.f < b.f ? -1 : 1); Z.replaceChildren(...(L.length ? [el('b', '', L.length > 1 ? `Tiene ${L.length} fechas` : 'Ya tiene esta fecha'), ...L.map(p => el('div', 'p ' + GR[grupo(p.f)][0], el('div', 'd', el('span', '', bonita(p.f))), equis(nombre + ' ' + bonita(p.f), () => { Datos.quita([p.id]); pinta(); dib(); tosta('Quitada la fecha ' + bonita(p.f), () => { Datos.vuelve([p.id]); pinta(); if (Z.isConnected) dib(); }); }))), el('p', 'nota', 'Quita con la X la que ya no quede.')] : [])); };
+  const acaba = fin => { pinta(); if (enMapa()) pintaMapa(); const f = () => { fin(); if (hechas) tosta(`${nombre}: ${hechas === 1 ? 'fecha guardada' : hechas + ' fechas guardadas'}`); }; s && hechas ? coloca(s, [k], f) : f(); };
+  const guarda = que => {
+    const f = F.value; if (!f && !F.mal && hechas && que !== 'fecha') return acaba(que === 'otro' ? otro : volver); // ya se ha puesto alguna: se puede seguir sin escribir más
+    err.textContent = F.mal ? 'La fecha no está completa. Escribe día, mes y año, por ejemplo 21 02 27.' : !f ? 'Falta la fecha de caducidad.' : ''; err.hidden = !err.textContent; if (!err.hidden) return F.focus();
+    const M = mias(), sin = M.find(p => !p.f); if (M.some(p => p.f === f)) { if (que === 'fecha') { err.textContent = 'Esa fecha ya la tiene. Escribe otra.'; err.hidden = false; return F.focus(); } } else if (sin) Datos.cambia(sin.id, { n: sin.n, f }); else Datos.anade([{ n: k, f }]); hechas++;
+    if (que !== 'fecha') return acaba(que === 'otro' ? otro : volver); pinta(); pideFechas({ k, s, volver, otro, hechas });
   };
-  abre(el('h2', '', 'Fecha de caducidad'), el('div', 'tarj', ...cara(k)), ya.some(p => p.f) ? el('p', 'nota', 'Ya está en la lista con: ' + ya.filter(p => p.f).map(p => bonita(p.f)).join(', ')) : '', Codigos.fecha(x.c) ? el('p', 'nota', 'La fecha sale del propio código de barras. Compruébala.') : '', el('div', 'lab', 'Fecha de caducidad', F.nodo), err, el('div', 'fijo', el('div', 'bts', bot('Guardar y terminar', '', () => guarda(false)), bot('Guardar y leer otro', 'fuerte', () => guarda(true))), el('div', 'bts', bot('Volver', '', volver)))).onsubmit = e => { e.preventDefault(); guarda(true); };
-  if (!F.value) F.focus();
+  abre(el('h2', '', 'Fecha de caducidad'), el('div', 'tarj', ...cara(k)), Z, f0 ? el('p', 'nota', 'La fecha sale del propio código de barras. Compruébala.') : '', el('div', 'lab', hechas ? 'Otra fecha del mismo producto' : 'Fecha de caducidad', F.nodo), err, el('div', 'tresb', bot('📅 Guardar y poner otra fecha', 'azul', () => guarda('fecha')), otro ? bot('📊 Guardar y seguir con otro producto', 'fuerte', () => guarda('otro')) : '', bot('✔ Guardar y terminar', '', () => guarda('fin')), bot('Volver', 'lupa', () => acaba(volver)))).onsubmit = e => { e.preventDefault(); guarda(otro ? 'otro' : 'fin'); };
+  dib(); if (!F.value) F.focus();
 }
 /* ----- la hoja de la empresa con lo que va en cada estantería ----- */
 let papelDe = null; const pidePapel = (s, i) => { papelDe = s; $(i).click(); };
@@ -391,9 +397,9 @@ function verProducto(s, n, quitaDe) {
     const pegaB = bot('📋 Pegar el nombre copiado', '', async () => { const t = await copiado(); if (t) { N.value = limpio(t); await busca(); } }); pegaB.hidden = true; B.append(pegaB);
     if (fi && fi.f) pon('Quitar la foto de internet', async () => { Internet.pon(n, { ...fi, f: '', d: false, m: 1 }); await ponEnMueble(s, n); otra(); });
   }
-  if (p) pon('📅 Cambiar la fecha', () => editar(p)); const dato = (a, b) => el('p', 'dato', el('b', '', a + ': '), b);
+  pon(p && p.f ? '📅 Fechas: ver o poner otra' : '📅 Poner fecha', () => pideFechas({ k: n, s: null, volver: () => otra() })); if (p) pon('✏️ Cambiar la fecha', () => editar(p)); const dato = (a, b) => el('p', 'dato', el('b', '', a + ': '), b);
   D.append(el('div', 'dosf', tuya, red), fi && fi.d ? el('p', 'comp', 'Compruébalo: puede ser otro parecido.') : '', el('label', '', 'Nombre', el('div', 'mete', N, bot('Guardar', 'fuerte', guardaN))));
-  if (nom.includes(n) && visible !== n) D.append(dato('En el albarán', n)); else if (fi && fi.l && fi.l !== visible) D.append(dato('Leído en tu foto', fi.l)); if (fi && fi.c) D.append(dato('Código', fi.c)); if (p) D.append(dato('Caduca', p.f ? `${bonita(p.f)} (${falta(p.f).toLowerCase()})` : 'sin fecha'));
+  if (nom.includes(n) && visible !== n) D.append(dato('En el albarán', n)); else if (fi && fi.l && fi.l !== visible) D.append(dato('Leído en tu foto', fi.l)); if (fi && fi.c) D.append(dato('Código', fi.c)); if (p) { const T = Datos.vivos().filter(y => y.n === n && y.f).sort((a, b) => a.f < b.f ? -1 : 1); D.append(dato('Caduca', T.length ? T.map(y => `${bonita(y.f)} (${falta(y.f).toLowerCase()})`).join(' · ') : 'sin fecha')); }
   if (!mio) D.append(el('p', 'nota', 'Solo lo puede cambiar quien subió la foto.')); D.append(B); if (O.length && mio) D.append(el('b', '', '¿Es otro? Toca el bueno:'), G); if (O.length || fi && /^http/.test(fi.f)) D.append(el('p', 'nota', 'Datos y fotos: Open Food Facts y ProductGuru (myproduct.guru)'));
   const X = $('#velo').hidden ? 0 : ($('#hojita .prod') || {}).dataset ? $('#hojita').scrollTop : 0; if (!mio) N.disabled = true;
   abre(el('h2', '', visible), D, el('div', 'bts', bot('Quitar del mueble', 'no', async () => { await quitaDe(n); if (enMapa()) pintaMapa(); verSitio(s); tosta('Quitado de este mueble: ' + visible); }), bot('Volver', '', () => vuelveA(s, n)))); $('#hojita').scrollTop = X;
@@ -586,7 +592,7 @@ function ficha(op) {
   const N = el('input'); N.type = 'text'; N.value = n; N.maxLength = 80; N.autocapitalize = 'characters'; N.autocomplete = 'off';
   const F = campoFecha(f);
   const err = el('p', 'err'); err.hidden = true; const g = el('button', 'fuerte', 'Guardar'); g.type = 'submit';
-  const lee = () => { const a = N.value.trim().replace(/\s+/g, ' '), b = F.value; err.textContent = !a ? 'Falta el nombre del producto.' : F.mal ? 'La fecha no está completa. Escribe día, mes y año, por ejemplo 21 02 27.' : !b ? 'Falta la fecha de caducidad.' : ''; err.hidden = !err.textContent; return err.hidden ? { n: a, f: b } : null; };
+  const lee = () => { err.classList.remove('bien'); const a = N.value.trim().replace(/\s+/g, ' '), b = F.value; err.textContent = !a ? 'Falta el nombre del producto.' : F.mal ? 'La fecha no está completa. Escribe día, mes y año, por ejemplo 21 02 27.' : !b ? 'Falta la fecha de caducidad.' : ''; err.hidden = !err.textContent; return err.hidden ? { n: a, f: b } : null; };
   const h = [el('h2', '', tit)], fc = n && Internet.de(n); if (fc && (fc.f || fc.n && fc.n !== n)) h.push(el('div', 'tarj', ...cara(n))); if (foto) { const i = el('img'); i.src = foto; i.alt = 'Trozo del albarán'; h.push(i); if (op.hojaDe) { i.onclick = () => verHoja(op.hojaDe); h.push(bot('🔍 Ver en el albarán', 'lupa', () => verHoja(op.hojaDe))); } } if (nota) h.push(el('p', '', nota));
   // sugerencias con lo que ya ha habido y sitio en la tienda
   const S = el('div', 'sug'), L = el('div', 'lugar'), nombres = [...new Map(Datos.nombres.map(x => [Datos.clave(x), x])).values()];
@@ -594,7 +600,7 @@ function ficha(op) {
   const sugiere = () => { const q = N.value.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/\s+/).filter(Boolean), v = Datos.clave(N.value); S.replaceChildren(...(v.length < 2 ? [] : nombres.filter(x => { const w = x.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^A-Z0-9]+/); return Datos.clave(x) !== v && q.every(a => w.some(b => b.startsWith(a))); }).slice(0, 4).map(x => bot(x, '', () => { N.value = x; sugiere(); lugar(); F.focus(); })))); };
   N.oninput = () => { sugiere(); lugar(); }; lugar();
   h.push(el('label', '', 'Producto', N), bot('📊 Leer el código de barras', 'lupa', () => { const v = N.value.trim().replace(/\s+/g, ' '), x = { ...op, n: v, f: F.value }; escanea({ tit: 'Código de barras', uno: true, volver: () => ficha(x), al: r => { const n = v || Internet.porCodigo(r.c, conocidos()) || r.n; if (n) Internet.pon(n, { n: r.n || n, f: r.foto, c: r.c, l: n, m: 1 }); ficha({ ...x, n }); } }); }), S, el('div', 'lab', 'Fecha de caducidad', F.nodo), L, err, el('div', 'bts', bot('Cancelar', '', op.re || cierra), g));
-  if (otro) h.push(el('div', 'bts', bot('Guardar y meter otro', '', () => { const r = lee(); if (r) { alGuardar(r); N.value = ''; F.value = ''; lugar(); N.focus(); } })));
+  if (otro) h.push(el('div', 'tresb', bot('📅 Guardar y poner otra fecha', 'azul', () => { const r = lee(); if (r) { alGuardar(r); $('#tosta').hidden = true; F.value = ''; S.replaceChildren(); err.textContent = `✓ Guardada ${bonita(r.f)}. Escribe la otra fecha.`; err.hidden = false; err.classList.add('bien'); F.focus(); } }), bot('Guardar y meter otro producto', '', () => { const r = lee(); if (r) { alGuardar(r); N.value = ''; F.value = ''; lugar(); N.focus(); } })));
   if (quitar) h.push(el('div', 'bts', bot('Quitar de la lista', 'no', () => { cierra(); quitar(); })));
   abre(...h).onsubmit = e => { e.preventDefault(); const r = lee(); if (r) { cierra(); alGuardar(r); } };
   if (!n) N.focus(); else if (!f) F.focus();
