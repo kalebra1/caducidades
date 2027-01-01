@@ -81,7 +81,7 @@ let tT; function tosta(t, des) { const T = $('#tosta'); T.replaceChildren(el('sp
 /* ---------- mapa, recorrido y sitio de cada producto ---------- */
 const enMapa = () => !$('#mapa').hidden;
 function abreMapa(si) { $('#tosta').hidden = true; $('#inicio').hidden = $('#barra').hidden = si; $('#mapa').hidden = !si; scrollTo(0, 0); si ? pintaMapa() : pinta(); }
-function estadoMapa(t) { const E = {}; for (const p of t) { if (!p.f) continue; const g = grupo(p.f), s = Datos.sitio(p.n); if (!s) continue; for (const x of s.ss) { if (visto(p.id).includes(x)) continue; const e = E[x] = E[x] || { g, k: 0 }; if (g < e.g) { e.g = g; e.k = 0; } if (g === e.g) e.k++; } } return E; }
+function estadoMapa(t) { const E = {}; for (const p of t) { if (!p.f) continue; const g = grupo(p.f), s = Datos.sitio(p.n); if (g > 1 || !s) continue; /* en el mapa, solo naranja y rojo */ for (const x of s.ss) { if (visto(p.id).includes(x)) continue; const e = E[x] = E[x] || { g, k: 0 }; if (g < e.g) { e.g = g; e.k = 0; } if (g === e.g) e.k++; } } return E; }
 // Si está en varios muebles, se va marcando cada uno; al mirar el último, el producto se quita
 const visto = id => { const v = Datos.lee('mirados', {})[id]; return v ? v.ss : []; };
 function mira(p, x, e, ya) {
@@ -92,7 +92,7 @@ function mira(p, x, e, ya) {
 const GUIA = 'Guía aproximada: es el sitio habitual, pero los productos pueden estar cambiados. Revisa toda la tienda.';
 function pintaMapa() {
   const t = Datos.vivos(), P = $('#plano'), R = $('#ruta'); P.innerHTML = Plano.svg(estadoMapa(t));
-  const ley = el('div', 'ley'); for (const [c, n] of [['#d8232a', '1 día o caducado'], ['#f07a13', 'Hasta 15 días'], ['#f5c518', '16 a 30 días'], ['#1d8a4b', 'Más de 30 días']]) { const i = el('i'); i.style.background = c; ley.append(el('span', '', i, n)); } P.append(ley); { const z = t.filter(p => p.f && !Datos.sitio(p.n)).length; if (z) P.append(el('p', 'nota', `${z === 1 ? 'Hay 1 producto con fecha que no sale en el mapa porque no tiene' : `Hay ${z} productos con fecha que no salen en el mapa porque no tienen`} estantería puesta.`)); }
+  const ley = el('div', 'ley'); for (const [c, n] of [['#d8232a', '1 día o caducado'], ['#f07a13', 'Hasta 15 días']]) { const i = el('i'); i.style.background = c; ley.append(el('span', '', i, n)); } P.append(ley); { const z = t.filter(p => p.f && grupo(p.f) < 2 && !Datos.sitio(p.n)).length; if (z) P.append(el('p', 'nota', `${z === 1 ? 'Hay 1 producto en rojo o naranja que no sale en el mapa porque no tiene' : `Hay ${z} productos en rojo o naranja que no salen en el mapa porque no tienen`} estantería puesta.`)); }
   { const k = ordenP(t).length; R.replaceChildren(...(k ? [bot(`👀 Ver lo que caduca en 30 días (${k})`, 'lupa', verPronto)] : []), el('p', 'ojo', GUIA)); }
   const r = ret(t), G = {}; for (const p of r) { const s = Datos.sitio(p.n); for (const x of s ? s.ss : ['']) (G[x] = G[x] || []).push(p); }
   if (!r.length) { R.append(el('div', 'vacio', el('b', '', 'Nada que retirar'), 'No hay nada caducado ni al que le quede 1 día.')); return fotosMapa(R); }

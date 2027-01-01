@@ -1,14 +1,13 @@
 {
  "app": "caducidades",
- "v": 58,
- "nombre": "0.035 beta",
+ "v": 59,
+ "nombre": "0.036 beta",
  "cambios": [
-  "Colores nuevos: verde, más de 30 días; amarillo, de 16 a 30; naranja, 15 días o menos; rojo, cuando queda 1 día o ya ha caducado.",
-  "En el mapa salen ahora los cuatro colores, también el verde."
+  "En el mapa solo salen los productos en rojo y en naranja. Los amarillos y los verdes se ven en la lista y en cada estantería."
  ],
  "f": {
   "albaran.js": "b841c07194171ab74035be7f5c8df91425cab7e0e037e75cf4ccf163a2d0d82b",
-  "app.js": "dbea675206265bc1d41c5ee9483feee54f113c8f61b63ddc5f48e15a7ff35441",
+  "app.js": "92bcb9c00d3bf8bf6129cec8e879ba56328e6d9c0babae8ee7ca52f9c0567916",
   "codigos.js": "5d05547817455c510a952b727016a6ac9d20a8c78b7c8888628b4ec236120158",
   "codigos/LICENSE.txt": "fb506e4ade12d7a9efa67c9d76a9a28c8e15d347ca49a69e48e29b40b34ad2ab",
   "codigos/zxing.js": "456a27a109cfc6019695f19de634e8aac9e92b0b984757036de467a3c4f31057",
