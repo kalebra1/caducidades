@@ -20,12 +20,12 @@ const filaDe = e => e.currentTarget.closest('.fila,.p,.bts'), elimina = p => e =
 const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const dias = f => Math.round((Date.parse(f) - Date.parse(hoy())) / 864e5);
 const bonita = f => new Date(f + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
-const GR = [['rojo', 'Ya caducado', 'Caducado'], ['nar', 'Caduca hoy o mañana', 'Hoy o mañana'], ['ama', 'Caduca en 30 días', 'En 30 días'], ['ver', 'Más adelante', 'Más adelante']];
-const grupo = f => { const d = dias(f); return d < 0 ? 0 : d <= 1 ? 1 : d <= 30 ? 2 : 3; };
+const GR = [['rojo', 'Caducado o le queda 1 día', '1 día o nada'], ['nar', 'Quedan 15 días o menos', 'Hasta 15 días'], ['ama', 'Quedan de 16 a 30 días', '16 a 30 días'], ['ver', 'Quedan más de 30 días', 'Más de 30']];
+const grupo = f => { const d = dias(f); return d <= 1 ? 0 : d <= 15 ? 1 : d <= 30 ? 2 : 3; };
 const falta = f => { const d = dias(f); return d < -1 ? `Caducó hace ${-d} días` : d === -1 ? 'Caducó ayer' : d === 0 ? 'Caduca hoy' : d === 1 ? 'Caduca mañana' : d < 60 ? `Quedan ${d} días` : `Quedan ${Math.round(d / 30.4)} meses`; };
 
 /* ---------- lista principal ---------- */
-const ret = t => t.filter(p => p.f && grupo(p.f) < 2);
+const ret = t => t.filter(p => p.f && grupo(p.f) < 1);
 const chapita = n => { const s = Datos.sitio(n); return s ? el('span', 'sit' + '', '📍 ' + s.ss.join(' o ')) : ''; };
 const donde = ss => ss.map(Plano.nombre).join(' o ');
 // Cómo se enseña un producto: la foto y el nombre completo de internet y, debajo, cómo venía escrito
@@ -54,7 +54,8 @@ function pinta() {
     if (i === 2) sinFecha();
     const v = q ? g.filter(p => (Datos.clave(p.n) + ' ' + Datos.clave(Internet.completo(p.n))).includes(q)) : g; if (!v.length) return;
     const h = el('h2', '', el('span', '', `${GR[i][1]} (${v.length})`));
-    if (!i && v.length > 1 && !q) h.append(bot('Quitar todos', '', () => pregunta(`¿Quitar los ${v.length} caducados?`, 'Desaparecen de la lista.', 'Quitar todos', () => quita(v))));
+    const ca = i ? [] : v.filter(p => dias(p.f) < 0); // solo los que ya han caducado, no los de hoy o mañana
+    if (ca.length > 1 && !q) h.append(bot(`Quitar los ${ca.length} caducados`, '', () => pregunta(`¿Quitar los ${ca.length} caducados?`, 'Solo los que ya han pasado de fecha. Desaparecen de la lista.', 'Quitarlos', () => quita(ca))));
     const s = el('section', 'grupo ' + GR[i][0], h); s.id = 'g' + i;
     for (const p of v) {
       const d = bot('', 'd', () => editar(p)); d.append(...cara(p.n), el('span', '', el('em', '', falta(p.f)), ' · ' + bonita(p.f), chapita(p.n)));
@@ -80,7 +81,7 @@ let tT; function tosta(t, des) { const T = $('#tosta'); T.replaceChildren(el('sp
 /* ---------- mapa, recorrido y sitio de cada producto ---------- */
 const enMapa = () => !$('#mapa').hidden;
 function abreMapa(si) { $('#tosta').hidden = true; $('#inicio').hidden = $('#barra').hidden = si; $('#mapa').hidden = !si; scrollTo(0, 0); si ? pintaMapa() : pinta(); }
-function estadoMapa(t) { const E = {}; for (const p of t) { if (!p.f) continue; const g = grupo(p.f), s = Datos.sitio(p.n); if (g > 2 || !s) continue; for (const x of s.ss) { if (visto(p.id).includes(x)) continue; const e = E[x] = E[x] || { g, k: 0 }; if (g < e.g) { e.g = g; e.k = 0; } if (g === e.g) e.k++; } } return E; }
+function estadoMapa(t) { const E = {}; for (const p of t) { if (!p.f) continue; const g = grupo(p.f), s = Datos.sitio(p.n); if (!s) continue; for (const x of s.ss) { if (visto(p.id).includes(x)) continue; const e = E[x] = E[x] || { g, k: 0 }; if (g < e.g) { e.g = g; e.k = 0; } if (g === e.g) e.k++; } } return E; }
 // Si está en varios muebles, se va marcando cada uno; al mirar el último, el producto se quita
 const visto = id => { const v = Datos.lee('mirados', {})[id]; return v ? v.ss : []; };
 function mira(p, x, e, ya) {
@@ -91,10 +92,10 @@ function mira(p, x, e, ya) {
 const GUIA = 'Guía aproximada: es el sitio habitual, pero los productos pueden estar cambiados. Revisa toda la tienda.';
 function pintaMapa() {
   const t = Datos.vivos(), P = $('#plano'), R = $('#ruta'); P.innerHTML = Plano.svg(estadoMapa(t));
-  const ley = el('div', 'ley'); for (const [c, n] of [['#d8232a', 'Caducado'], ['#f07a13', 'Hoy o mañana'], ['#f5c518', 'En 30 días']]) { const i = el('i'); i.style.background = c; ley.append(el('span', '', i, n)); } P.append(ley);
+  const ley = el('div', 'ley'); for (const [c, n] of [['#d8232a', '1 día o caducado'], ['#f07a13', 'Hasta 15 días'], ['#f5c518', '16 a 30 días'], ['#1d8a4b', 'Más de 30 días']]) { const i = el('i'); i.style.background = c; ley.append(el('span', '', i, n)); } P.append(ley); { const z = t.filter(p => p.f && !Datos.sitio(p.n)).length; if (z) P.append(el('p', 'nota', `${z === 1 ? 'Hay 1 producto con fecha que no sale en el mapa porque no tiene' : `Hay ${z} productos con fecha que no salen en el mapa porque no tienen`} estantería puesta.`)); }
   { const k = ordenP(t).length; R.replaceChildren(...(k ? [bot(`👀 Ver lo que caduca en 30 días (${k})`, 'lupa', verPronto)] : []), el('p', 'ojo', GUIA)); }
   const r = ret(t), G = {}; for (const p of r) { const s = Datos.sitio(p.n); for (const x of s ? s.ss : ['']) (G[x] = G[x] || []).push(p); }
-  if (!r.length) { R.append(el('div', 'vacio', el('b', '', 'Nada que retirar'), 'No hay nada caducado ni que caduque hoy o mañana.')); return fotosMapa(R); }
+  if (!r.length) { R.append(el('div', 'vacio', el('b', '', 'Nada que retirar'), 'No hay nada caducado ni al que le quede 1 día.')); return fotosMapa(R); }
   R.append(bot('🖨️ Imprimir o enviar esta lista', 'lupa', imprimir)); R.append(el('p', 'nota', 'Recorrido para hacerlo de una vuelta. Pulsa «Retirado» según lo vayas quitando. Si un producto puede estar en varios muebles, sale en todos: pulsa «Mirado» en cada uno y al último se quita de la lista.'));
   for (const s of [...Plano.VUELTA, '']) {
     if (!G[s]) continue; const c = el('section', 'grupo gris', el('h2', '', el('span', '', s ? '📍 ' + Plano.nombre(s) : 'Sin sitio en el mapa: buscar por la tienda')));
@@ -580,7 +581,7 @@ function elige(n, alElegir, alSalir, aqui) {
 }
 const eligeSitios = (...a) => elige(...a);
 /* ---------- imprimir ---------- */
-const IMP = [['Caducado', p => p.f && grupo(p.f) === 0, true], ['Caduca hoy o mañana', p => p.f && grupo(p.f) === 1, true], ['Caduca en 30 días', p => p.f && grupo(p.f) === 2, false], ['Más adelante', p => p.f && grupo(p.f) === 3, false], ['Sin fecha, por revisar', p => !p.f, false]];
+const IMP = [[GR[0][1], p => p.f && grupo(p.f) === 0, true], [GR[1][1], p => p.f && grupo(p.f) === 1, true], [GR[2][1], p => p.f && grupo(p.f) === 2, false], [GR[3][1], p => p.f && grupo(p.f) === 3, false], ['Sin fecha, por revisar', p => !p.f, false]];
 const datosHoja = (g, orden) => {
   const t = Datos.vivos(), sit = p => (Datos.sitio(p.n) || { ss: [] }).ss, pos = p => { const s = sit(p); return s.length ? Plano.VUELTA.indexOf(s[0]) : 99; };
   return { titulo: 'Lista de caducidades', aviso: GUIA, sub: `Hecha el ${new Date().toLocaleString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}. ${orden ? 'Ordenada por ubicación, empezando en las cajas.' : 'Ordenada por fecha.'}`,

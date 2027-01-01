@@ -1,13 +1,14 @@
 {
  "app": "caducidades",
- "v": 57,
- "nombre": "0.034 beta",
+ "v": 58,
+ "nombre": "0.035 beta",
  "cambios": [
-  "Eliminar en tres pasos: tocas la X y el producto se marca en rojo, pulsas «Eliminar» y te pregunta «¿Estás seguro?», Sí o No. Un doble toque sin querer ya no borra nada."
+  "Colores nuevos: verde, más de 30 días; amarillo, de 16 a 30; naranja, 15 días o menos; rojo, cuando queda 1 día o ya ha caducado.",
+  "En el mapa salen ahora los cuatro colores, también el verde."
  ],
  "f": {
   "albaran.js": "b841c07194171ab74035be7f5c8df91425cab7e0e037e75cf4ccf163a2d0d82b",
-  "app.js": "eff1e15c640a8f60a8d7925210a4d9bd95ab5d6ce3680ecc77f617f15ed0169c",
+  "app.js": "dbea675206265bc1d41c5ee9483feee54f113c8f61b63ddc5f48e15a7ff35441",
   "codigos.js": "5d05547817455c510a952b727016a6ac9d20a8c78b7c8888628b4ec236120158",
   "codigos/LICENSE.txt": "fb506e4ade12d7a9efa67c9d76a9a28c8e15d347ca49a69e48e29b40b34ad2ab",
   "codigos/zxing.js": "456a27a109cfc6019695f19de634e8aac9e92b0b984757036de467a3c4f31057",
@@ -34,7 +35,7 @@
   "ocr/pdfw.mjs": "b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31",
   "ocr/rec.onnx": "60b44c31e261965d2f5a2f6baf3a7c394b2d35cb485174f8eaa497556524569c",
   "pdf.js": "d735c78c86732d53efc34ca96a6745915dbefab07a2514ecb79576bd1548d239",
-  "plano.js": "0ac0ba1bc3ac00053e45fa78de7ae88357870c356bf595142ccd38817b07eb75"
+  "plano.js": "a694cbdf3d846ec3675559e6fecc1f92a735ba710379ecc1996f307b4922a497"
  },
  "base": 45,
  "apk": {
