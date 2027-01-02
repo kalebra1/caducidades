@@ -1,22 +1,20 @@
 {
  "app": "caducidades",
- "v": 62,
- "nombre": "0.039 beta",
+ "v": 63,
+ "nombre": "0.040 beta",
  "cambios": [
-  "Al leer el albarán, la app mira si cada producto ya lo tienes con otro nombre y te lo pregunta. La fecha se pone en el tuyo, con su foto y su estantería.",
-  "Si está claro que es el mismo, porque solo cambian abreviaturas o plurales («PIPONAZO S/SAL» y «Piponazos sin sal»), los une sola y te lo enseña por si no es.",
-  "Lo demás solo lo pregunta la primera vez: se queda aprendido para todos.",
-  "Botón «Relacionar los del albarán con los tuyos» para juntar los que ya estaban guardados por separado.",
-  "En la ficha de cada producto, «Es el mismo que otro mío» para juntar dos a mano. Si tienen códigos de barras distintos, no se juntan."
+  "Mapa nuevo: se ha quitado la estantería 6, y la 4 y la 5 son más largas. De la antigua 7 en adelante, todos los números bajan uno: ahora son 22.",
+  "Los productos, las fechas y las fotos de los demás muebles siguen en su sitio; solo cambia el número.",
+  "Los que estaban en la estantería quitada no se pierden: en el mapa sale un aviso para decir si ahora están en la 4 o en la 5."
  ],
  "f": {
   "albaran.js": "b841c07194171ab74035be7f5c8df91425cab7e0e037e75cf4ccf163a2d0d82b",
-  "app.js": "967cf07f75cd727f4b4259c29980935af49f64eeaa59b2e73888d47608d35d5c",
+  "app.js": "a1d3d786a2ee735e3a02db62f377e640040be3ff0c31fa05aacb1b20b46b8d32",
   "codigos.js": "5d05547817455c510a952b727016a6ac9d20a8c78b7c8888628b4ec236120158",
   "codigos/LICENSE.txt": "fb506e4ade12d7a9efa67c9d76a9a28c8e15d347ca49a69e48e29b40b34ad2ab",
   "codigos/zxing.js": "456a27a109cfc6019695f19de634e8aac9e92b0b984757036de467a3c4f31057",
   "codigos/zxing.wasm": "98354cd653ca45dd875673c34ab4b0e995672f3eda758d6ab79a1ed8b77811f1",
-  "datos.js": "ecd90c9a59b44890c1837fda0f64ee76e51fbd01a1b0eb3de990291c72e9be5d",
+  "datos.js": "d6d02d0d831569463646938dab635f34beb01b90740803b1b889d745971ddabd",
   "elige.js": "0e372fbeff562f6516193dc4cbfc80ccfde3725f33818b095c104e53147bbeab",
   "estante.js": "5f75e59bb87cb53bf1f7f4a6af5c7131a94da9bb3f01c667fbfd9d44bc695237",
   "estilo.css": "6800a7599bdba51104b63da1f43475722cedd6d280b16e1df84d14799a3bd50e",
@@ -39,7 +37,7 @@
   "ocr/pdfw.mjs": "b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31",
   "ocr/rec.onnx": "60b44c31e261965d2f5a2f6baf3a7c394b2d35cb485174f8eaa497556524569c",
   "pdf.js": "d735c78c86732d53efc34ca96a6745915dbefab07a2514ecb79576bd1548d239",
-  "plano.js": "a694cbdf3d846ec3675559e6fecc1f92a735ba710379ecc1996f307b4922a497",
+  "plano.js": "6ca3edd132f8b0ea2e17220b591d557cd406773741fcd7a63af251ad9a5cbde1",
   "retoca.js": "381b39213c40e9915d763537ba99951b2fe3030dd9a38d3a5478363475f5982f",
   "retoque.js": "308cc80103cc57412758341452d6caf1432cea802bc467c7c19531458617f3dc"
  },

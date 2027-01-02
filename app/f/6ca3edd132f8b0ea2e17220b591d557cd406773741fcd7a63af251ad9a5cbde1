@@ -1,4 +1,6 @@
 // Plano ilustrado de la tienda. Cada mueble se dibuja según lo que es.
+// n es el identificador con el que se guarda cada mueble y no cambia nunca. El número que se ve lo da num():
+// el 2/1/2027 se quitó la antigua 6, la 4 y la 5 se alargaron y de la 7 en adelante todos bajaron uno.
 // Las bandas centrales tienen 4 caras: A mira a las cajas y se sigue hacia la derecha (B salida, C fondo, D cámara).
 const Plano = (() => {
   const M = [
@@ -6,9 +8,10 @@ const Plano = (() => {
     ...['hielo', 'pizza', 'yogur', 'botella', 'botella', 'brik', 'lata', 'lata', 'botellin'].map((g, i) => ({ n: 20 - i, k: 'puerta', cg: i < 2, g, r: [52, 196 + i * 76, 158, 72] })),
     { n: 9, k: 'arcon', g: 'polo', r: [578, 322, 116, 108] }, { n: 8, k: 'mural', g: 'vaso', r: [578, 440, 116, 98] },
     { n: 7, k: 'balda', g: 'chicle', nc: 1, r: [578, 548, 116, 98] },
-    { n: 6, k: 'balda', g: 'bolsa', r: [578, 656, 116, 110] }, { n: 5, k: 'balda', g: 'caja', r: [578, 776, 116, 84] }, { n: 4, k: 'balda', g: 'mix', r: [578, 870, 116, 84] },
+    { n: 5, k: 'balda', g: 'caja', r: [578, 656, 116, 144] }, { n: 4, k: 'balda', g: 'mix', r: [578, 810, 116, 144] },
     ...[3, 2, 1].map((n, i) => ({ n, k: 'isla', g: ['bolsa', 'mix', 'caja'][i], r: [272, [222, 392, 650][i], 246, 126] })),
     { n: 11, k: 'mural', g: 'sandwich', r: [250, 822, 150, 118] }, { n: 10, k: 'balda', g: 'chicle', r: [410, 872, 126, 68] }];
+  const QUITADOS = ['6'], num = s => { const n = parseInt(s); return (n > 6 ? n - 1 : n) + ('' + s).replace(/^\d+/, ''); };
   const COL = ['#7d9cc4', '#a9bfd6', '#8a86bd', '#6fa9b5', '#b3a5cf', '#5f86a8', '#9aa7b8', '#c3cddb']; // sin rojo, naranja ni amarillo: esos son para avisar
   const e2 = n => Math.round(n * 10) / 10;
   const R = (x, y, w, h, f, o = '') => `<rect x="${e2(x)}" y="${e2(y)}" width="${e2(w)}" height="${e2(h)}" fill="${f}" ${o}/>`;
@@ -32,7 +35,7 @@ const Plano = (() => {
     }
     return o;
   }
-  const chapa = (x, y, n) => { const w = n > 9 ? 44 : 36; return R(x - w / 2, y - 18, w, 36, '#12382d', 'rx="18" stroke="#fff" stroke-width="3"') + `<text x="${x}" y="${y + 10}" class="n">${n}</text>`; };
+  const chapa = (x, y, id) => { const n = +num(id), w = n > 9 ? 44 : 36; return R(x - w / 2, y - 18, w, 36, '#12382d', 'rx="18" stroke="#fff" stroke-width="3"') + `<text x="${x}" y="${y + 10}" class="n">${n}</text>`; };
   const ES = ['#d8232a', '#f07a13', '#f5c518', '#1d8a4b'];
   const pin = (x, y, k, g) => `<circle cx="${x}" cy="${y}" r="18" fill="${ES[g]}" stroke="#fff" stroke-width="3.500"/><text x="${x}" y="${y + 9}" class="k${g === 1 || g === 2 ? '' : ' cl'}">${k}</text>`;
   // contorno de color con halo: el mueble se sigue viendo
@@ -118,10 +121,10 @@ const Plano = (() => {
   const pista = s => { const n = parseInt(s), l = /[A-D]$/.test(s) && s.slice(-1);
     if (l) return `La banda ${n} es ${['la más cercana a las cajas', 'la del medio', 'la más cercana al fondo'][n - 1]}. ${'AC'.includes(l) ? 'Es la parte' : 'Es el lado'} ${COMO[l].replace(/^(la|el) /, '')}.`;
     if (n > 11 && n < 21) return `Pared de la izquierda, puerta de cristal ${n - 11} de 9 contando desde las cajas.`;
-    return { 4: 'Pared de la derecha, la primera desde las cajas.', 5: 'Pared de la derecha, la segunda desde las cajas.', 6: 'Pared de la derecha, la tercera desde las cajas.', 7: 'Pared de la derecha, la cuarta desde las cajas.', 8: 'Pared de la derecha, entre la estantería 7 y el arcón de helados.', 9: 'Pared de la derecha, el más cercano a la salida.', 10: 'Delante de la Caja 1.', 11: 'Delante de las cajas, junto a la estantería 10.', 21: 'Pared del fondo, la más cercana a la salida.', 22: 'Pared del fondo, la del medio.', 23: 'Pared del fondo, la más cercana a los aseos.' }[n]; };
-  const nombre = s => /[A-D]$/.test(s) ? `Banda ${s.slice(0, -1)}, ${CARA[s.slice(-1)]}` : { 11: 'Expositor frío 11', 8: 'Expositor frío 8', 9: 'Arcón de helados 9' }[s] || (+s > 11 && +s < 21 ? 'Puerta ' + s : 'Estantería ' + s);
+    return { 4: 'Pared de la derecha, la primera desde las cajas.', 5: 'Pared de la derecha, la segunda desde las cajas.', 6: 'Ya no está en la tienda.', 7: 'Pared de la derecha, la tercera desde las cajas.', 8: `Pared de la derecha, entre la estantería ${num(7)} y el arcón de helados.`, 9: 'Pared de la derecha, el más cercano a la salida.', 10: 'Delante de la Caja 1.', 11: `Delante de las cajas, junto a la estantería ${num(10)}.`, 21: 'Pared del fondo, la más cercana a la salida.', 22: 'Pared del fondo, la del medio.', 23: 'Pared del fondo, la más cercana a los aseos.' }[n]; };
+  const nombre = s => /[A-D]$/.test(s) ? `Banda ${s.slice(0, -1)}, ${CARA[s.slice(-1)]}` : QUITADOS.includes(s) ? 'la estantería que se quitó' : { 11: 'Expositor frío ', 8: 'Expositor frío ', 9: 'Arcón de helados ' }[s] ? { 11: 'Expositor frío ', 8: 'Expositor frío ', 9: 'Arcón de helados ' }[s] + num(s) : (+s > 11 && +s < 21 ? 'Puerta ' : 'Estantería ') + num(s);
   // orden para hacer la tienda de una vuelta, empezando en las cajas
-  const VUELTA = ['11', '10', '1A', '1B', '4', '5', '6', '7', '8', '9', '1C', '2A', '2B', '2C', '3A', '3B', '3C', '21', '22', '23', '20', '19', '18', '3D', '17', '16', '2D', '15', '14', '1D', '13', '12'];
-  return { adivina, nombre, pista, VUELTA, M, svg, sitios: M.flatMap(m => m.k === 'isla' ? ['A', 'B', 'C', 'D'].map(l => m.n + l) : ['' + m.n]) };
+  const VUELTA = ['11', '10', '1A', '1B', '4', '5', '7', '8', '9', '1C', '2A', '2B', '2C', '3A', '3B', '3C', '21', '22', '23', '20', '19', '18', '3D', '17', '16', '2D', '15', '14', '1D', '13', '12'];
+  return { adivina, num, QUITADOS, nombre, pista, VUELTA, M, svg, sitios: M.flatMap(m => m.k === 'isla' ? ['A', 'B', 'C', 'D'].map(l => m.n + l) : ['' + m.n]) };
 })();
 if (typeof module !== 'undefined') module.exports = Plano;

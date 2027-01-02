@@ -51,6 +51,7 @@ const Datos = (() => {
         if (p.s > hasta) hasta = p.s;
         Gente.conoce(p.u); Gente.conoce(p.c);
         if (sucio[id]) continue; const a = items[id], kl = clave(p.n); if (p.l && typeof p.l === 'object') p.l = Object.values(p.l);
+        if (Array.isArray(p.l) && !vale(p.l) && p.l.some(x => Plano.QUITADOS.includes(x)) && !vale(sit[kl]) && !(sit[kl] || []).length) { sit[kl] = p.l.filter(x => Plano.QUITADOS.includes(x)); pon('sitios', sit); cam = true; } // estaba en un mueble que ya no existe: hay que preguntar dónde va ahora
         if (vale(p.l) && lst(sit[kl]).join() !== lst(p.l).join()) { sit[kl] = lst(p.l); pon('sitios', sit); cam = true; } if (typeof p.g === 'string' && !fam[kl]) { fam[kl] = p.g; pon('familias', fam); }
         if (typeof p.i === 'string' && Internet.trae([p.i])) cam = true;
         if (!a || a.n !== p.n || a.f !== p.f || !!a.b !== !!p.b) cam = true;
@@ -60,7 +61,7 @@ const Datos = (() => {
     } catch (e) { if (Gente.clave === c0) await Gente.va(e); }
   }
   return {
-    vivos, sitio, toca, ponSitio, ponFam, copia, recupera, grupoDe: n => fam[clave(n)] || null, get nombres() { return Object.values(items).map(p => p.n); }, get conFecha() { return Object.values(items).filter(p => p.f).map(p => p.n); }, existe, clave, sincroniza, sinMueble: n => Array.isArray(sit[clave(n)]) && !vale(sit[clave(n)]) && !Estante.donde(n),
+    vivos, sitio, toca, ponSitio, ponFam, copia, recupera, grupoDe: n => fam[clave(n)] || null, get nombres() { return Object.values(items).map(p => p.n); }, get conFecha() { return Object.values(items).filter(p => p.f).map(p => p.n); }, existe, clave, sincroniza, deQuitado: n => [].concat(sit[clave(n)] || []).some(x => Plano.QUITADOS.includes(x)) && !vale(sit[clave(n)]), sinMueble: n => Array.isArray(sit[clave(n)]) && !sit[clave(n)].length && !Estante.donde(n),
     empieza(funda) { hasta = 0; sucio = {}; if (funda) for (const id in items) { if (!items[id].b) sucio[id] = nuevoId(6); } else items = {}; guarda(); },
     delPedido: o => vivos().filter(p => p.o === o),
     anade(ps) { const ids = ps.map(p => pone(p.n, p.f, p.o)); guarda(); sincroniza(); return ids; },
