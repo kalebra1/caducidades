@@ -14,7 +14,7 @@ function marca(fila, que, hacer, mas) {
   paso('Marcado: ' + que, bot('Cancelar', '', desmarca), bot('🗑️ Eliminar', 'rojob', () => paso(`¿Estás seguro de eliminarlo?${mas ? ' ' + mas : ''}`, bot('Sí', 'rojob', async e => { e.currentTarget.disabled = true; desmarca(); await hacer(); }), bot('No', '', desmarca))));
   fila.append(C); C.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
-const filaDe = e => e.currentTarget.closest('.fila,.p,.bts'), elimina = p => e => marca(filaDe(e), Internet.completo(p.n), () => quita([p]), p.f ? `Caduca el ${bonita(p.f)}.` : '');
+const filaDe = e => e.currentTarget.closest('.fila,.p,.bts'), elimina = p => e => marca(filaDe(e), Internet.completo(p.n), () => retira(p), p.f ? `Caduca el ${bonita(p.f)}.` : '');
 
 /* ---------- fechas y colores ---------- */
 const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -51,7 +51,7 @@ function pinta() {
   const sinFecha = () => {
   if (vn.length) {
     const s = el('section', 'grupo azul', el('h2', '', el('span', '', `Sin fecha: revisar (${vn.length})`)));
-    for (const p of vn) { const d = bot('', 'd', () => ponFecha(p)); d.append(...cara(p.n), el('span', '', el('em', '', 'Toca para poner la fecha'))); s.append(el('div', 'p', d, equis(p.n, elimina(p)))); }
+    for (const p of vn) { const d = bot('', 'd', () => ponFecha(p)); d.append(...cara(p.n), el('span', '', el('em', '', 'Toca para poner la fecha'))); s.append(el('div', 'p', d, personal(p.n) ? '' : botVendido(p))); }
     L.append(s);
   }
   };
@@ -64,7 +64,7 @@ function pinta() {
     const s = el('section', 'grupo ' + GR[i][0], h); s.id = 'g' + i;
     for (const p of v) {
       const d = bot('', 'd', () => editar(p)); d.append(...cara(p.n), el('span', '', el('em', '', falta(p.f)), ' · ' + bonita(p.f), chapita(p.n)));
-      const ven = bot('', 'vendido', () => { ven.disabled = true; vende(p); }); ven.append('✓', el('small', '', 'Vendido')); ven.setAttribute('aria-label', 'Vendido: ' + Internet.completo(p.n)); s.append(el('div', 'p', d, personal(p.n) ? '' : ven, equis(p.n, elimina(p))));
+      s.append(el('div', 'p', d, personal(p.n) ? '' : botVendido(p)));
     }
     L.append(s);
   });
@@ -80,11 +80,16 @@ function papelera() {
   abre(el('h2', '', 'Papelera'), el('p', '', 'Lo que se ha quitado en los últimos 30 días.'), c, el('div', 'bts', bot('Cerrar', 'fuerte', cierra)));
 }
 
+/** Que el producto siga apuntado en su estantería aunque se quede sin fechas. */
+async function conserva(n) { const a = Datos.sitio(n); if (a && a.fijo) for (const s of a.ss) await meteEnMueble(s, [n]); }
+/** Retirado por caducado: se va esa fecha, no el producto. */
+async function retira(p) { await conserva(p.n); quita([p]); }
 /** Vendido: esa fecha deja de contar, pero el producto sigue en su estantería para la próxima vez. */
 async function vende(p, luego) {
-  const a = Datos.sitio(p.n), pp = () => { pinta(); if (enMapa()) pintaMapa(); if (luego) luego(); }; if (a && a.fijo) for (const s of a.ss) await meteEnMueble(s, [p.n]);
+  const pp = () => { pinta(); if (enMapa()) pintaMapa(); if (luego) luego(); }; await conserva(p.n);
   const fin = Datos.vivos().filter(x => x.id !== p.id && x.f && Datos.clave(x.n) === Datos.clave(p.n)).length; Datos.quita([p.id], false, true); pp(); tosta(`Vendido: ${Internet.completo(p.n)}${fin ? ` · queda${fin > 1 ? 'n' : ''} ${fin} fecha${fin > 1 ? 's' : ''} más` : ''}`, () => { Datos.vuelve([p.id]); pp(); });
 }
+const botVendido = p => { const b = bot('', 'vendido', () => { b.disabled = true; vende(p); }); b.append('✓', el('small', '', 'Vendido')); b.setAttribute('aria-label', 'Vendido: ' + Internet.completo(p.n)); return b; };
 function verVendidos() {
   const t = Datos.vendidos, D = el('div'); for (const p of t) D.append(el('div', 'fila', ...cara(p.n, true), el('div', 'cen', el('b', '', Internet.completo(p.n)), el('span', 'alb', `${p.f ? 'Caducidad ' + bonita(p.f) + ' · ' : ''}vendido ${cuando(p.q)}${Gente.quien(p.u) ? ' · ' + Gente.quien(p.u) : ''}`)), bot('↩ Aún queda', 'otrasit', () => { Datos.vuelve([p.id]); pinta(); verVendidos(); })));
   abre(el('h2', '', `✓ Vendidos (${t.length})`), el('p', '', t.length ? 'Los de los últimos 30 días. No cuentan ni avisan. Si alguno aún queda, devuélvelo.' : 'No hay ninguno.'), D, el('div', 'bts', bot('Cerrar', '', cierra)));
@@ -101,7 +106,7 @@ const visto = id => { const v = Datos.lee('mirados', {})[id]; return v ? v.ss : 
 function mira(p, x, e, ya) {
   const v = Datos.lee('mirados', {}); for (const k in v) if (v[k].t < Date.now() - 2 * 864e5) delete v[k];
   const a = visto(p.id), n = a.includes(x) ? a.filter(y => y !== x) : [...a, x], todos = Datos.sitio(p.n).ss.every(y => n.includes(y)); if (todos && !ya) return marca(filaDe(e), Internet.completo(p.n), () => mira(p, x, e, true), 'Ya lo has mirado en todos sus sitios.');
-  if (todos || !n.length) delete v[p.id]; else v[p.id] = { ss: n, t: Date.now() }; Datos.pon('mirados', v); todos ? quita([p]) : pintaMapa();
+  if (todos || !n.length) delete v[p.id]; else v[p.id] = { ss: n, t: Date.now() }; Datos.pon('mirados', v); todos ? retira(p) : pintaMapa();
 }
 const GUIA = 'Guía aproximada: es el sitio habitual, pero los productos pueden estar cambiados. Revisa toda la tienda.';
 // Los que estaban en un mueble que se ha quitado de la tienda y todavía no tienen otro sitio
@@ -185,13 +190,13 @@ const ordenP = t => t.filter(p => p.f && grupo(p.f) < 3).sort((a, b) => a.f < b.
 function filaPronto(p, s, re) {
   const t = revisado(p.id), a = Datos.sitio(p.n), o = a && s ? a.ss.filter(x => x !== s) : [], d = bot('', 'd', () => editar(p, re)); d.append(...cara(p.n), el('span', '', el('em', '', falta(p.f)), ' · ' + bonita(p.f))); if (o.length) d.append(el('span', 'otro', 'También puede estar en: ' + donde(o)));
   const esta = bot(t ? '✓ Visto ' + (Date.now() - t < 864e5 && new Date(t).getDate() === new Date().getDate() ? 'hoy' : 'el ' + new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })) : '✓ Está', t ? 'si' : '', () => { const R = Datos.lee('revisados', {}), V = new Set(Datos.vivos().map(p => p.id)); for (const k in R) if (!V.has(k)) delete R[k]; if (R[p.id]) delete R[p.id]; else R[p.id] = Date.now(); Datos.pon('revisados', R); re(); });
-  const no = bot('✕ No está', 'no', e => { if (!o.length) return marca(filaDe(e), Internet.completo(p.n), () => { vende(p, re); }, p.f ? `Caduca el ${bonita(p.f)}.` : ''); abre(el('h2', '', 'No está aquí'), el('p', '', `${Internet.completo(p.n)} también puede estar en: ${donde(o)}.`), el('div', 'bts', bot('Quitarlo solo de este mueble', 'fuerte', async () => { await quitaDeMueble(s, p.n); Datos.ponSitio([p.n], o); if (enMapa()) pintaMapa(); re(); }), bot('No queda ninguno: vendido', 'no', () => { vende(p, re); })), el('div', 'bts', bot('Volver', '', re))); });
+  const no = bot('✓ Vendido', 'vend', () => { no.disabled = true; if (!o.length) return vende(p, re); no.disabled = false; abre(el('h2', '', 'No está aquí'), el('p', '', `${Internet.completo(p.n)} también puede estar en: ${donde(o)}.`), el('div', 'bts', bot('Quitarlo solo de este mueble', '', async () => { await quitaDeMueble(s, p.n); Datos.ponSitio([p.n], o); if (enMapa()) pintaMapa(); re(); }), bot('No queda ninguno: vendido', 'fuerte', () => { vende(p, re); })), el('div', 'bts', bot('Volver', '', re))); });
   return el('div', 'p pronto ' + GR[grupo(p.f)][0] + (t ? ' visto' : ''), d, el('div', 'tres', esta, no, bot('📅 Fecha', '', () => editar(p, re))));
 }
 function verPronto() {
   const t = ordenP(enVenta()), G = {}, D = el('div', 'prontos'), y = $('#hojita .prontos') ? $('#hojita').scrollTop : 0, vistos = t.filter(p => revisado(p.id)).length; for (const p of t) { const s = (Datos.sitio(p.n) || { ss: [''] }).ss[0] || ''; (G[s] = G[s] || []).push(p); }
   for (const s of [...Plano.VUELTA, '']) if (G[s]) D.append(el('h3', '', s ? '📍 ' + Plano.nombre(s) : 'Sin sitio en el mapa'), ...G[s].map(p => filaPronto(p, s, verPronto)));
-  abre(el('h2', '', `Caduca en 30 días (${t.length})`), el('p', '', t.length ? `Ve mirándolos. Si no está, deja de contar y lo puedes recuperar en «Vendidos».${vistos ? ` Vistos: ${vistos} de ${t.length}.` : ''}` : 'No hay nada que caduque pronto.'), D, el('div', 'bts', bot('Cerrar', '', cierra))); $('#hojita').scrollTop = y;
+  abre(el('h2', '', `Caduca en 30 días (${t.length})`), el('p', '', t.length ? `Ve mirándolos. Si ya no queda, pulsa «Vendido»: deja de contar y lo puedes recuperar en «Vendidos».${vistos ? ` Vistos: ${vistos} de ${t.length}.` : ''}` : 'No hay nada que caduque pronto.'), D, el('div', 'bts', bot('Cerrar', '', cierra))); $('#hojita').scrollTop = y;
 }
 function verSitio(s, conFotos) {
   if (s === Plano.USO) return verUso();
@@ -354,7 +359,7 @@ await meteEnMueble(s, [v]); return true; };
     if (!(x.P || []).some(p => p.f)) cen.append(el('div', 'ops', bot('📅 Sin fecha: ponérsela', '', () => pideFechas({ k: x.n, s, volver: () => vuelveA(s, x.n) }))));
     const fila = el('div', 'fila toca', el('i', 'num', '' + ++i), ...cara(x.n, true), cen, equis(x.n + ' de este mueble', e => marca(filaDe(e), fi && fi.n || x.n, async () => { await sacaDe(s, x.n, quitaDe); otra(); }, queSeVa(s, x.n)))); fila.dataset.n = x.n; fila.onclick = e => { if (!e.target.closest('button')) abreP(); }; D.append(fila);
   }
-  D.append(el('p', 'nota', V.size ? 'Toca un producto para ver su ficha. La X lo quita de este mueble; si no está en otro, se elimina con sus fechas.' : 'Todavía no hay ninguno.')); return D;
+  D.append(el('p', 'nota', V.size ? 'Toca un producto para ver su ficha. La X es para lo que ya no tenemos en la tienda: lo quita de este mueble y, si no está en otro, lo elimina del todo con sus fechas.' : 'Todavía no hay ninguno.')); return D;
 }
 /* ----- fotos de los muebles ----- */
 const cuando = s => new Date(s).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });

@@ -110,4 +110,5 @@ img.cara{flex:none;width:52px;height:60px;object-fit:contain;background:#fff;bor
 .grupositio{border:1.5px solid var(--linea);border-radius:14px;padding:10px 12px;margin:10px 0}.grupositio .ancho{width:100%;margin-top:10px;min-height:52px;border-radius:12px}.otrasit{flex:none;min-height:42px;padding:0 10px;border-radius:10px;background:#e3edf8;color:#1f5fa8;font-weight:600;font-size:15px}.repaso .fila .cen{min-width:0}
 .lazo{flex-wrap:wrap}
 .lazo button{padding:0 10px}
-.vendido{flex:none;align-self:center;display:grid;place-items:center;gap:1px;min-width:66px;min-height:54px;padding:4px 6px;border-radius:12px;background:#e0f3e7;color:#12713a;font-weight:700;font-size:20px;line-height:1}.vendido small{font-size:13px;font-weight:700}.vendido:disabled{opacity:.4}
+.vendido{flex:none;align-self:center;display:grid;place-items:center;gap:1px;min-width:84px;min-height:56px;margin:0 10px 0 4px;padding:4px 6px;border-radius:12px;background:#e0f3e7;color:#12713a;font-weight:700;font-size:20px;line-height:1}.vendido small{font-size:13px;font-weight:700}.vendido:disabled{opacity:.4}
+.tres .vend{background:#e0f3e7;color:#12713a;font-weight:700}
