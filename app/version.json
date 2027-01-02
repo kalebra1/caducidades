@@ -1,23 +1,24 @@
 {
  "app": "caducidades",
- "v": 63,
- "nombre": "0.040 beta",
+ "v": 64,
+ "nombre": "0.041 beta",
  "cambios": [
-  "Mapa nuevo: se ha quitado la estantería 6, y la 4 y la 5 son más largas. De la antigua 7 en adelante, todos los números bajan uno: ahora son 22.",
-  "Los productos, las fechas y las fotos de los demás muebles siguen en su sitio; solo cambia el número.",
-  "Los que estaban en la estantería quitada no se pierden: en el mapa sale un aviso para decir si ahora están en la 4 o en la 5."
+  "Productos sin estantería: ahora salen agrupados por dónde parece que están y se colocan de una vez.",
+  "Si metiste varios seguidos en la misma estantería y alguno se quedó sin ella, la app lo deduce por el orden y te lo propone ya marcado.",
+  "Te dice cuáles vinieron en un albarán, que no trae la estantería, y cuáles metiste tú.",
+  "Al poner una fecha sin haber elegido estantería, al terminar te pregunta en cuál está."
  ],
  "f": {
   "albaran.js": "b841c07194171ab74035be7f5c8df91425cab7e0e037e75cf4ccf163a2d0d82b",
-  "app.js": "a1d3d786a2ee735e3a02db62f377e640040be3ff0c31fa05aacb1b20b46b8d32",
+  "app.js": "30db670a13ca9c0bbad686460df8af1a8f165db9020bec745081aa961de0f6da",
   "codigos.js": "5d05547817455c510a952b727016a6ac9d20a8c78b7c8888628b4ec236120158",
   "codigos/LICENSE.txt": "fb506e4ade12d7a9efa67c9d76a9a28c8e15d347ca49a69e48e29b40b34ad2ab",
   "codigos/zxing.js": "456a27a109cfc6019695f19de634e8aac9e92b0b984757036de467a3c4f31057",
   "codigos/zxing.wasm": "98354cd653ca45dd875673c34ab4b0e995672f3eda758d6ab79a1ed8b77811f1",
-  "datos.js": "d6d02d0d831569463646938dab635f34beb01b90740803b1b889d745971ddabd",
+  "datos.js": "7b6ffbc672fafa36762bcfc0bb2ecc5915d155f3581a426dee41fc3869261df6",
   "elige.js": "0e372fbeff562f6516193dc4cbfc80ccfde3725f33818b095c104e53147bbeab",
   "estante.js": "5f75e59bb87cb53bf1f7f4a6af5c7131a94da9bb3f01c667fbfd9d44bc695237",
-  "estilo.css": "6800a7599bdba51104b63da1f43475722cedd6d280b16e1df84d14799a3bd50e",
+  "estilo.css": "09202f5272f76dfe786e76cb552f1106dbef8378a64ba403bd85bbdc87c5f86f",
   "etiqueta.js": "fc08f90e6484b3277204616dea0eb179cde01da0067e9b39166711c72390cba2",
   "fonts/b500.woff2": "2bb52fb4fc06f72bb4207d0ef3961530ae27fb9cddbda5581d70b14ba44e3d4e",
   "fonts/b600.woff2": "87bea23eaaaeb69ed2a687734cdb54e8dd37f9abd02b19501d744a20e154e77a",
