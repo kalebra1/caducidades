@@ -11,7 +11,7 @@ const Plano = (() => {
     { n: 5, k: 'balda', g: 'caja', r: [578, 656, 116, 144] }, { n: 4, k: 'balda', g: 'mix', r: [578, 810, 116, 144] },
     ...[3, 2, 1].map((n, i) => ({ n, k: 'isla', g: ['bolsa', 'mix', 'caja'][i], r: [272, [222, 392, 650][i], 246, 126] })),
     { n: 11, k: 'mural', g: 'sandwich', r: [250, 822, 150, 118] }, { n: 10, k: 'balda', g: 'chicle', r: [410, 872, 126, 68] }];
-  const QUITADOS = ['6'], num = s => { const n = parseInt(s); return (n > 6 ? n - 1 : n) + ('' + s).replace(/^\d+/, ''); };
+  const QUITADOS = ['6'], USO = 'U', num = s => { if (s === USO) return '23'; const n = parseInt(s); return (n > 6 ? n - 1 : n) + ('' + s).replace(/^\d+/, ''); };
   const COL = ['#7d9cc4', '#a9bfd6', '#8a86bd', '#6fa9b5', '#b3a5cf', '#5f86a8', '#9aa7b8', '#c3cddb']; // sin rojo, naranja ni amarillo: esos son para avisar
   const e2 = n => Math.round(n * 10) / 10;
   const R = (x, y, w, h, f, o = '') => `<rect x="${e2(x)}" y="${e2(y)}" width="${e2(w)}" height="${e2(h)}" fill="${f}" ${o}/>`;
@@ -98,7 +98,9 @@ const Plano = (() => {
     o += caja(196, 138, 'Caja 2') + caja(396, 154, 'Caja 1');
     // mueble suelto entre la 1 y la 2, sin número
     o += sombra(335, 554, 120, 58) + R(335, 554, 120, 58, '#7b8f88', 'rx="10"') + R(341, 560, 108, 46, '#a9bab3', 'rx="6"') + R(394, 560, 2.5, 46, '#7b8f88') + [380, 404].map(x => R(x, 578, 6, 11, '#5d716a', 'rx="3"')).join('');
-    for (const m of M) o += mueble(m); if (op.caras) for (const m of M) o += letreros(m, op.hechas || []); for (const m of M) o += marca(m, E); for (const m of M) o += zonas(m);
+    // debajo del almacén, lo de uso de tienda: no es para vender y no avisa
+    if (!op.hechas) { o += sombra(28, 970, 158, 66) + R(28, 970, 158, 66, '#fff', 'rx="12" stroke="#12513f" stroke-width="3" stroke-dasharray="9 6"') + `<text x="134" y="998" class="f">Uso de</text><text x="134" y="1022" class="f">tienda</text>` + chapa(61, 1003, USO); if (E[USO]) o += halo(28, 970, 158, 66, E[USO], 180, 974); }
+    for (const m of M) o += mueble(m); if (op.caras) for (const m of M) o += letreros(m, op.hechas || []); for (const m of M) o += marca(m, E); for (const m of M) o += zonas(m); if (!op.hechas) o += `<rect x="20" y="964" width="172" height="80" fill="transparent" data-s="${USO}"/>`;
     const u = '-' + (++nSvg); o = o.replace(/id="(frio|cong|tapa|suelo)"/g, `id="$1${u}"`).replace(/url\(#(\w+)\)/g, `url(#$1${u})`);
     let vb = '0 0 720 1072'; if (op.ver) { const m = M.find(x => x.n === parseInt(op.ver)), H = 330; vb = `0 ${Math.max(0, Math.min(1072 - H, Math.round(m.r[1] + m.r[3] / 2 - H / 2)))} 720 ${H}`; }
     return `<svg viewBox="${vb}" class="plano${op.ver ? ' trozo' : ''}" role="img" aria-label="Plano de la tienda">${o}</svg>`;
@@ -118,13 +120,13 @@ const Plano = (() => {
   const CARA = { A: 'parte de delante', B: 'lado derecho', C: 'parte de atrás', D: 'lado izquierdo' };
   // Cómo llegar, para quien no conoce los números. Siempre mirando la tienda desde las cajas
   const COMO = { A: 'la que mira a las cajas', B: 'el que da a la pared de la salida', C: 'la que mira al fondo de la tienda', D: 'el que da a las puertas frías' };
-  const pista = s => { const n = parseInt(s), l = /[A-D]$/.test(s) && s.slice(-1);
+  const pista = s => { if (s === USO) return 'En el almacén. Cosas para gastar nosotros, como la leche de hostelería. No se venden y no avisan.'; const n = parseInt(s), l = /[A-D]$/.test(s) && s.slice(-1);
     if (l) return `La banda ${n} es ${['la más cercana a las cajas', 'la del medio', 'la más cercana al fondo'][n - 1]}. ${'AC'.includes(l) ? 'Es la parte' : 'Es el lado'} ${COMO[l].replace(/^(la|el) /, '')}.`;
     if (n > 11 && n < 21) return `Pared de la izquierda, puerta de cristal ${n - 11} de 9 contando desde las cajas.`;
     return { 4: 'Pared de la derecha, la primera desde las cajas.', 5: 'Pared de la derecha, la segunda desde las cajas.', 6: 'Ya no está en la tienda.', 7: 'Pared de la derecha, la tercera desde las cajas.', 8: `Pared de la derecha, entre la estantería ${num(7)} y el arcón de helados.`, 9: 'Pared de la derecha, el más cercano a la salida.', 10: 'Delante de la Caja 1.', 11: `Delante de las cajas, junto a la estantería ${num(10)}.`, 21: 'Pared del fondo, la más cercana a la salida.', 22: 'Pared del fondo, la del medio.', 23: 'Pared del fondo, la más cercana a los aseos.' }[n]; };
-  const nombre = s => /[A-D]$/.test(s) ? `Banda ${s.slice(0, -1)}, ${CARA[s.slice(-1)]}` : QUITADOS.includes(s) ? 'la estantería que se quitó' : { 11: 'Expositor frío ', 8: 'Expositor frío ', 9: 'Arcón de helados ' }[s] ? { 11: 'Expositor frío ', 8: 'Expositor frío ', 9: 'Arcón de helados ' }[s] + num(s) : (+s > 11 && +s < 21 ? 'Puerta ' : 'Estantería ') + num(s);
+  const nombre = s => s === USO ? 'Uso de tienda' : /[A-D]$/.test(s) ? `Banda ${s.slice(0, -1)}, ${CARA[s.slice(-1)]}` : QUITADOS.includes(s) ? 'la estantería que se quitó' : { 11: 'Expositor frío ', 8: 'Expositor frío ', 9: 'Arcón de helados ' }[s] ? { 11: 'Expositor frío ', 8: 'Expositor frío ', 9: 'Arcón de helados ' }[s] + num(s) : (+s > 11 && +s < 21 ? 'Puerta ' : 'Estantería ') + num(s);
   // orden para hacer la tienda de una vuelta, empezando en las cajas
-  const VUELTA = ['11', '10', '1A', '1B', '4', '5', '7', '8', '9', '1C', '2A', '2B', '2C', '3A', '3B', '3C', '21', '22', '23', '20', '19', '18', '3D', '17', '16', '2D', '15', '14', '1D', '13', '12'];
-  return { adivina, num, QUITADOS, nombre, pista, VUELTA, M, svg, sitios: M.flatMap(m => m.k === 'isla' ? ['A', 'B', 'C', 'D'].map(l => m.n + l) : ['' + m.n]) };
+  const VUELTA = ['11', '10', '1A', '1B', '4', '5', '7', '8', '9', '1C', '2A', '2B', '2C', '3A', '3B', '3C', '21', '22', '23', '20', '19', '18', '3D', '17', '16', '2D', '15', '14', '1D', '13', '12', USO];
+  return { adivina, num, QUITADOS, USO, venta: M.flatMap(m => m.k === 'isla' ? ['A', 'B', 'C', 'D'].map(l => m.n + l) : ['' + m.n]), nombre, pista, VUELTA, M, svg, sitios: M.flatMap(m => m.k === 'isla' ? ['A', 'B', 'C', 'D'].map(l => m.n + l) : ['' + m.n]).concat(USO) };
 })();
 if (typeof module !== 'undefined') module.exports = Plano;

@@ -1,16 +1,16 @@
 {
  "app": "caducidades",
- "v": 64,
- "nombre": "0.041 beta",
+ "v": 65,
+ "nombre": "0.042 beta",
  "cambios": [
-  "Productos sin estantería: ahora salen agrupados por dónde parece que están y se colocan de una vez.",
-  "Si metiste varios seguidos en la misma estantería y alguno se quedó sin ella, la app lo deduce por el orden y te lo propone ya marcado.",
-  "Te dice cuáles vinieron en un albarán, que no trae la estantería, y cuáles metiste tú.",
-  "Al poner una fecha sin haber elegido estantería, al terminar te pregunta en cuál está."
+  "Uso de tienda: abajo a la izquierda del mapa, debajo del almacén, para lo que gastamos nosotros, como la leche de hostelería. Tiene el número 23.",
+  "Lo que pongas ahí guarda su fecha, pero no avisa, no se cuenta y no sale como pendiente de estantería.",
+  "Si vuelve a venir en un albarán, la app ya sabe que es de uso de tienda.",
+  "Se puede marcar desde el mapa, desde la ficha del producto, al revisar un albarán o varios a la vez. Y devolverlo a la venta cuando quieras."
  ],
  "f": {
   "albaran.js": "b841c07194171ab74035be7f5c8df91425cab7e0e037e75cf4ccf163a2d0d82b",
-  "app.js": "30db670a13ca9c0bbad686460df8af1a8f165db9020bec745081aa961de0f6da",
+  "app.js": "661f2654fd3402d825dd17ef048aadc0f721bbe5f6123a744882d11c9ccb2236",
   "codigos.js": "5d05547817455c510a952b727016a6ac9d20a8c78b7c8888628b4ec236120158",
   "codigos/LICENSE.txt": "fb506e4ade12d7a9efa67c9d76a9a28c8e15d347ca49a69e48e29b40b34ad2ab",
   "codigos/zxing.js": "456a27a109cfc6019695f19de634e8aac9e92b0b984757036de467a3c4f31057",
@@ -18,7 +18,7 @@
   "datos.js": "7b6ffbc672fafa36762bcfc0bb2ecc5915d155f3581a426dee41fc3869261df6",
   "elige.js": "0e372fbeff562f6516193dc4cbfc80ccfde3725f33818b095c104e53147bbeab",
   "estante.js": "5f75e59bb87cb53bf1f7f4a6af5c7131a94da9bb3f01c667fbfd9d44bc695237",
-  "estilo.css": "09202f5272f76dfe786e76cb552f1106dbef8378a64ba403bd85bbdc87c5f86f",
+  "estilo.css": "52a21fd067491cd7b07d6c262cfdc0f6e2216d36a0ebc067170abffdae41ede6",
   "etiqueta.js": "fc08f90e6484b3277204616dea0eb179cde01da0067e9b39166711c72390cba2",
   "fonts/b500.woff2": "2bb52fb4fc06f72bb4207d0ef3961530ae27fb9cddbda5581d70b14ba44e3d4e",
   "fonts/b600.woff2": "87bea23eaaaeb69ed2a687734cdb54e8dd37f9abd02b19501d744a20e154e77a",
@@ -26,7 +26,7 @@
   "fonts/c700.woff2": "86e035b00784f53b78bf6caa24bf8b495dbaee9e1e30ca93ece67544296b297f",
   "fotos.js": "f0219977ac54cf76280a3b724c31af643074aefc002feea10eef5685c0ea9956",
   "gente.js": "0a98f3ed17caace0c26f6ff13b16c974d9fadc25f4455c6b4390c85f16574b17",
-  "index.html": "93dbebf45201030852cf84690afc17369b0a5334fcd2a1bfd7372cc91dc011c6",
+  "index.html": "7337e8b807ef78215c7cde9d0e2f16fb76d316c81cdd63d379bbe6cab0e56763",
   "internet.js": "ec36f742d01f78e949d190aa1c4c49e189a7aa99b02aa4ec720d46e559255dcb",
   "lector.js": "cbeeffc2f20d593d02ec5f8a25e9b6e0ed513be2667dd5044aef7c8f488a1c2b",
   "ocr/chars.json": "7ab13ca9a06aecf16434e4913540ffd3ce18732517742d73891b252082cb9186",
@@ -38,7 +38,7 @@
   "ocr/pdfw.mjs": "b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31",
   "ocr/rec.onnx": "60b44c31e261965d2f5a2f6baf3a7c394b2d35cb485174f8eaa497556524569c",
   "pdf.js": "d735c78c86732d53efc34ca96a6745915dbefab07a2514ecb79576bd1548d239",
-  "plano.js": "6ca3edd132f8b0ea2e17220b591d557cd406773741fcd7a63af251ad9a5cbde1",
+  "plano.js": "4f6aec5cc66c229af3a173e97ab2a70e49b25c4d76dd06e45985c66b6983404b",
   "retoca.js": "381b39213c40e9915d763537ba99951b2fe3030dd9a38d3a5478363475f5982f",
   "retoque.js": "308cc80103cc57412758341452d6caf1432cea802bc467c7c19531458617f3dc"
  },
