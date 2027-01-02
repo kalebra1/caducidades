@@ -14,7 +14,7 @@ const Datos = (() => {
   function cambia(id, c) { items[id] = { ...items[id], ...c, ...yo() }; sucio[id] = nuevoId(6); guarda(); sincroniza(); }
   // un producto puede estar en varios muebles: siempre una lista
   const lst = s => [...new Set([].concat(s || []).filter(x => typeof x === 'string' && Plano.sitios.includes(x)))].sort((a, b) => Plano.VUELTA.indexOf(a) - Plano.VUELTA.indexOf(b)), vale = s => lst(s).length > 0;
-  function sitio(n) { const k = clave(n); if (vale(sit[k])) return { ss: lst(sit[k]), fijo: true }; const a = Estante.donde(n) || (Array.isArray(sit[k]) ? null : Plano.adivina(n, fam[k])); /* vacío: alguien lo quitó de donde se suponía */ return a ? { ss: lst(a), fijo: false } : null; }
+  function sitio(n) { const k = clave(n), e = Estante.exacto(n); /* lo que está en la lista de una estantería está ahí, diga lo que diga lo demás */ if (vale(sit[k]) || e.length) return { ss: lst([...lst(sit[k]), ...e]), fijo: true }; const a = Estante.donde(n) || (Array.isArray(sit[k]) ? null : Plano.adivina(n, fam[k])); /* vacío: alguien lo quitó de donde se suponía */ return a ? { ss: lst(a), fijo: false } : null; }
   function ponSitio(ns, s) { const K = new Set(ns.map(clave)); for (const k of K) sit[k] = lst(s); pon('sitios', sit); for (const id in items) if (!items[id].b && K.has(clave(items[id].n))) sucio[id] = nuevoId(6); guarda(); sincroniza(); }
   function toca(n) { const q = clave(n); let c = false; for (const id in items) if (!items[id].b && clave(items[id].n) === q) { sucio[id] = nuevoId(6); c = true; } if (c) { guarda(); sincroniza(); } } // su foto o su nombre completo han cambiado
   function ponFam(n, f) { if (f) { fam[clave(n)] = f.slice(0, 40); pon('familias', fam); } }

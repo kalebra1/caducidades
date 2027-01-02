@@ -124,7 +124,10 @@ const Estante = (() => {
     for (const s of Plano.sitios) for (const f of actuales(s)) { if (puestos(f.n).some(x => x.n === n)) continue; if (puestos(f.p).some(x => x.n === n || !Internet.distintos(n, x.n) && propone(n, [x.n]).si)) { r.push(s); break; } }
     const v = r.length ? r : null; cache.set(n, v); return v;
   }
+  // Muebles en cuya lista está apuntado ese mismo producto, tal cual: ahí está seguro
+  let tabla = null;
+  function exacto(n) { if (!tabla) { tabla = new Map(); for (const s of Plano.sitios) for (const f of actuales(s)) { const no = new Set(puestos(f.n).map(x => x.n)); for (const x of puestos(f.p)) { if (x.n === '?' || no.has(x.n)) continue; const k = Datos.clave(x.n), l = tabla.get(k) || []; if (!l.includes(s)) l.push(s); tabla.set(k, l); } } } return tabla.get(Datos.clave(n)) || []; }
   const actuales = s => Fotos.mueble(s, true);
-  return { leida: f => /^v4(\||$)/.test(f.w || ''), marcaDe: t => { const x = trozos(t).filter(y => y.m)[0]; return x ? (MJ.find(([k]) => k === x.t) || [])[1] || null : null; }, busca, deCaja, propone, ordena, puestos, apunta, donde, actuales, escribe, lee, mira, olvida() { cache = new Map(); } };
+  return { leida: f => /^v4(\||$)/.test(f.w || ''), marcaDe: t => { const x = trozos(t).filter(y => y.m)[0]; return x ? (MJ.find(([k]) => k === x.t) || [])[1] || null : null; }, busca, deCaja, propone, ordena, puestos, apunta, donde, exacto, actuales, escribe, lee, mira, olvida() { cache = new Map(); tabla = null; } };
 })();
 if (typeof module !== 'undefined') module.exports = Estante;
