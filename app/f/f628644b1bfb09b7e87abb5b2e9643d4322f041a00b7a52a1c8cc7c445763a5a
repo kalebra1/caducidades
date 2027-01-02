@@ -40,7 +40,7 @@ const Datos = (() => {
     try {
       const mandar = Object.entries(sucio).filter(([id]) => items[id]);
       if (mandar.length) {
-        const c = {}; for (const [id] of mandar) { const p = items[id]; c[id] = { n: p.n, f: p.f, b: !!p.b, q: p.b ? p.q || 0 : null, l: sit[clave(p.n)] || null, g: fam[clave(p.n)] || null, c: p.c || soy, u: soy, o: p.o || null, i: p.b ? null : Internet.para([p.n]), s: Gente.HORA }; }
+        const c = {}; for (const [id] of mandar) { const p = items[id]; c[id] = { n: p.n, f: p.f, b: !!p.b, q: p.b ? p.q || 0 : null, vd: p.b && p.vd ? true : null, l: sit[clave(p.n)] || null, g: fam[clave(p.n)] || null, c: p.c || soy, u: soy, o: p.o || null, i: p.b ? null : Internet.para([p.n]), s: Gente.HORA }; }
         await Gente.bd(ruta(), { method: 'PATCH', body: JSON.stringify(c) });
         if (Gente.clave !== c0) return;
         for (const [id, v] of mandar) if (sucio[id] === v) delete sucio[id];
@@ -56,7 +56,7 @@ const Datos = (() => {
         if (vale(p.l) && lst(sit[kl]).join() !== lst(p.l).join()) { sit[kl] = lst(p.l); pon('sitios', sit); cam = true; } if (typeof p.g === 'string' && !fam[kl]) { fam[kl] = p.g; pon('familias', fam); }
         if (typeof p.i === 'string' && Internet.trae([p.i])) cam = true;
         if (!a || a.n !== p.n || a.f !== p.f || !!a.b !== !!p.b) cam = true;
-        items[id] = { n: p.n, f: p.f, ...(p.c ? { c: p.c } : {}), ...(p.u ? { u: p.u } : {}), ...(p.o ? { o: p.o } : {}), ...(p.b ? { b: true, q: +p.q || 0 } : {}) };
+        items[id] = { n: p.n, f: p.f, ...(p.c ? { c: p.c } : {}), ...(p.u ? { u: p.u } : {}), ...(p.o ? { o: p.o } : {}), ...(p.b ? { b: true, q: +p.q || 0, ...(p.vd ? { vd: 1 } : {}) } : {}) };
       }
       guarda(); await Gente.va(); if (cam) oye('datos'); Fotos.sincroniza();
     } catch (e) { if (Gente.clave === c0) await Gente.va(e); }
@@ -67,9 +67,10 @@ const Datos = (() => {
     /** Todo lo apuntado, en el orden en que se fue metiendo en este móvil. */ get enOrden() { return Object.values(items); },
     delPedido: o => vivos().filter(p => p.o === o),
     anade(ps) { const ids = ps.map(p => pone(p.n, p.f, p.o)); guarda(); sincroniza(); return ids; },
-    get papelera() { return Object.entries(items).filter(([, p]) => p.b && p.q > Date.now() - 30 * 864e5).map(([id, p]) => ({ id, ...p })).sort((a, b) => b.q - a.q); },
-    cambia, quita: (ids, callado) => { for (const id of ids) { items[id] = { ...items[id], ...yo(), b: true, q: callado ? 0 : Date.now() }; sucio[id] = nuevoId(6); } guarda(); sincroniza(); },
-    vuelve: ids => { for (const id of ids) { const { b, q, ...p } = items[id]; items[id] = { ...p, ...yo() }; sucio[id] = nuevoId(6); } guarda(); sincroniza(); },
+    /** Fechas vendidas en los últimos 30 días: no cuentan, pero se pueden recuperar. */ get vendidos() { return Object.entries(items).filter(([, p]) => p.b && p.vd && p.q > Date.now() - 30 * 864e5).map(([id, p]) => ({ id, ...p })).sort((a, b) => b.q - a.q); },
+    get papelera() { return Object.entries(items).filter(([, p]) => p.b && !p.vd && p.q > Date.now() - 30 * 864e5).map(([id, p]) => ({ id, ...p })).sort((a, b) => b.q - a.q); },
+    cambia, quita: (ids, callado, vd) => { for (const id of ids) { items[id] = { ...items[id], ...yo(), b: true, q: callado ? 0 : Date.now(), ...(vd ? { vd: 1 } : {}) }; sucio[id] = nuevoId(6); } guarda(); sincroniza(); },
+    vuelve: ids => { for (const id of ids) { const { b, q, vd, ...p } = items[id]; items[id] = { ...p, ...yo() }; sucio[id] = nuevoId(6); } guarda(); sincroniza(); },
     get pendientes() { return Object.keys(sucio).length; },
     alCambiar(f) { oye = f; }, lee, pon,
   };

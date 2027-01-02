@@ -43,6 +43,7 @@ function pinta() {
   $('#subidas').hidden = !Fotos.vivas(x => x.t !== 'a' && x.m !== 'cod').length; $('#resumen').hidden = $('#imprimir').hidden = !t.length; $('#busca').hidden = t.length < 8 && !q;
   $('#resumen').replaceChildren(...GR.map(([c, , corto], i) => { const b = bot('', c + (G[i].length ? '' : ' cero'), () => { const s = document.getElementById('g' + i); if (s) s.scrollIntoView({ behavior: 'smooth' }); }); b.append(el('b', '', String(G[i].length)), corto); return b; }));
   { const b = $('#malFotos'), k = sinFoto().length; b.hidden = !k; b.textContent = `🖼️ Fotos por mejorar (${k})`; } cuentaUnir();
+  { const b = $('#vendidos'), k = Datos.vendidos.length; b.hidden = !k; b.textContent = `✓ Vendidos en 30 días (${k})`; }
   { const b = $('#usoTienda'), k = usoTienda().length; b.hidden = !k; b.textContent = `🏠 Uso de tienda (${k}): no avisan`; }
   const L = $('#lista'); L.replaceChildren();
   if (!t.length) return L.append(el('div', 'vacio', el('b', '', 'Aún no hay productos'), 'Haz fotos al albarán, elige varias de la galería, abre un PDF o mete un producto a mano.'));
@@ -63,7 +64,7 @@ function pinta() {
     const s = el('section', 'grupo ' + GR[i][0], h); s.id = 'g' + i;
     for (const p of v) {
       const d = bot('', 'd', () => editar(p)); d.append(...cara(p.n), el('span', '', el('em', '', falta(p.f)), ' · ' + bonita(p.f), chapita(p.n)));
-      s.append(el('div', 'p', d, equis(p.n, elimina(p))));
+      const ven = bot('', 'vendido', () => { ven.disabled = true; vende(p); }); ven.append('✓', el('small', '', 'Vendido')); ven.setAttribute('aria-label', 'Vendido: ' + Internet.completo(p.n)); s.append(el('div', 'p', d, personal(p.n) ? '' : ven, equis(p.n, elimina(p))));
     }
     L.append(s);
   });
@@ -79,6 +80,15 @@ function papelera() {
   abre(el('h2', '', 'Papelera'), el('p', '', 'Lo que se ha quitado en los últimos 30 días.'), c, el('div', 'bts', bot('Cerrar', 'fuerte', cierra)));
 }
 
+/** Vendido: esa fecha deja de contar, pero el producto sigue en su estantería para la próxima vez. */
+async function vende(p, luego) {
+  const a = Datos.sitio(p.n), pp = () => { pinta(); if (enMapa()) pintaMapa(); if (luego) luego(); }; if (a && a.fijo) for (const s of a.ss) await meteEnMueble(s, [p.n]);
+  const fin = Datos.vivos().filter(x => x.id !== p.id && x.f && Datos.clave(x.n) === Datos.clave(p.n)).length; Datos.quita([p.id], false, true); pp(); tosta(`Vendido: ${Internet.completo(p.n)}${fin ? ` · queda${fin > 1 ? 'n' : ''} ${fin} fecha${fin > 1 ? 's' : ''} más` : ''}`, () => { Datos.vuelve([p.id]); pp(); });
+}
+function verVendidos() {
+  const t = Datos.vendidos, D = el('div'); for (const p of t) D.append(el('div', 'fila', ...cara(p.n, true), el('div', 'cen', el('b', '', Internet.completo(p.n)), el('span', 'alb', `${p.f ? 'Caducidad ' + bonita(p.f) + ' · ' : ''}vendido ${cuando(p.q)}${Gente.quien(p.u) ? ' · ' + Gente.quien(p.u) : ''}`)), bot('↩ Aún queda', 'otrasit', () => { Datos.vuelve([p.id]); pinta(); verVendidos(); })));
+  abre(el('h2', '', `✓ Vendidos (${t.length})`), el('p', '', t.length ? 'Los de los últimos 30 días. No cuentan ni avisan. Si alguno aún queda, devuélvelo.' : 'No hay ninguno.'), D, el('div', 'bts', bot('Cerrar', '', cierra)));
+}
 function quita(ps) { const ids = ps.map(p => p.id), pp = () => { pinta(); if (enMapa()) pintaMapa(); }; Datos.quita(ids); pp(); tosta(ps.length > 1 ? `${ps.length} productos quitados` : 'Quitado: ' + ps[0].n, () => { Datos.vuelve(ids); pp(); }); }
 let tT; function tosta(t, des) { const T = $('#tosta'); T.replaceChildren(el('span', '', t)); if (des) T.append(bot('Deshacer', '', () => { des(); T.hidden = true; })); T.hidden = false; clearTimeout(tT); tT = setTimeout(() => T.hidden = true, 6000); }
 
@@ -175,13 +185,13 @@ const ordenP = t => t.filter(p => p.f && grupo(p.f) < 3).sort((a, b) => a.f < b.
 function filaPronto(p, s, re) {
   const t = revisado(p.id), a = Datos.sitio(p.n), o = a && s ? a.ss.filter(x => x !== s) : [], d = bot('', 'd', () => editar(p, re)); d.append(...cara(p.n), el('span', '', el('em', '', falta(p.f)), ' · ' + bonita(p.f))); if (o.length) d.append(el('span', 'otro', 'También puede estar en: ' + donde(o)));
   const esta = bot(t ? '✓ Visto ' + (Date.now() - t < 864e5 && new Date(t).getDate() === new Date().getDate() ? 'hoy' : 'el ' + new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })) : '✓ Está', t ? 'si' : '', () => { const R = Datos.lee('revisados', {}), V = new Set(Datos.vivos().map(p => p.id)); for (const k in R) if (!V.has(k)) delete R[k]; if (R[p.id]) delete R[p.id]; else R[p.id] = Date.now(); Datos.pon('revisados', R); re(); });
-  const no = bot('✕ No está', 'no', e => { if (!o.length) return marca(filaDe(e), Internet.completo(p.n), () => { quita([p]); re(); }, p.f ? `Caduca el ${bonita(p.f)}.` : ''); abre(el('h2', '', 'No está aquí'), el('p', '', `${Internet.completo(p.n)} también puede estar en: ${donde(o)}.`), el('div', 'bts', bot('Quitarlo solo de este mueble', 'fuerte', async () => { await quitaDeMueble(s, p.n); Datos.ponSitio([p.n], o); if (enMapa()) pintaMapa(); re(); }), bot('No queda ninguno: quitar de la lista', 'no', () => { quita([p]); re(); })), el('div', 'bts', bot('Volver', '', re))); });
+  const no = bot('✕ No está', 'no', e => { if (!o.length) return marca(filaDe(e), Internet.completo(p.n), () => { vende(p, re); }, p.f ? `Caduca el ${bonita(p.f)}.` : ''); abre(el('h2', '', 'No está aquí'), el('p', '', `${Internet.completo(p.n)} también puede estar en: ${donde(o)}.`), el('div', 'bts', bot('Quitarlo solo de este mueble', 'fuerte', async () => { await quitaDeMueble(s, p.n); Datos.ponSitio([p.n], o); if (enMapa()) pintaMapa(); re(); }), bot('No queda ninguno: vendido', 'no', () => { vende(p, re); })), el('div', 'bts', bot('Volver', '', re))); });
   return el('div', 'p pronto ' + GR[grupo(p.f)][0] + (t ? ' visto' : ''), d, el('div', 'tres', esta, no, bot('📅 Fecha', '', () => editar(p, re))));
 }
 function verPronto() {
   const t = ordenP(enVenta()), G = {}, D = el('div', 'prontos'), y = $('#hojita .prontos') ? $('#hojita').scrollTop : 0, vistos = t.filter(p => revisado(p.id)).length; for (const p of t) { const s = (Datos.sitio(p.n) || { ss: [''] }).ss[0] || ''; (G[s] = G[s] || []).push(p); }
   for (const s of [...Plano.VUELTA, '']) if (G[s]) D.append(el('h3', '', s ? '📍 ' + Plano.nombre(s) : 'Sin sitio en el mapa'), ...G[s].map(p => filaPronto(p, s, verPronto)));
-  abre(el('h2', '', `Caduca en 30 días (${t.length})`), el('p', '', t.length ? `Ve mirándolos. Si no está, se quita de la lista y lo puedes recuperar en la papelera.${vistos ? ` Vistos: ${vistos} de ${t.length}.` : ''}` : 'No hay nada que caduque pronto.'), D, el('div', 'bts', bot('Cerrar', '', cierra))); $('#hojita').scrollTop = y;
+  abre(el('h2', '', `Caduca en 30 días (${t.length})`), el('p', '', t.length ? `Ve mirándolos. Si no está, deja de contar y lo puedes recuperar en «Vendidos».${vistos ? ` Vistos: ${vistos} de ${t.length}.` : ''}` : 'No hay nada que caduque pronto.'), D, el('div', 'bts', bot('Cerrar', '', cierra))); $('#hojita').scrollTop = y;
 }
 function verSitio(s, conFotos) {
   if (s === Plano.USO) return verUso();
@@ -1195,7 +1205,7 @@ for (const i of ['#inFoto', '#inGal', '#inArch']) $(i).onchange = e => { const f
 function otraFoto() { const n = hojas.filter(h => h.est !== 'mal').length; abre(el('h2', '', n > 1 ? `Llevas ${n} hojas` : 'Hoja hecha'), el('p', '', '¿Hay más hojas en este pedido? Mientras, voy leyendo.'), el('div', 'bts', bot('Ya están todas', '', cierra), bot('Hacer otra', 'fuerte', () => { cierra(); $('#inFoto').click(); }))); }
 $('#rFoto').onclick = () => { const ir = i => () => { cierra(); $(i).click(); }; abre(el('h2', '', 'Añadir más hojas'), el('p', '', 'En la galería y en los archivos puedes elegir varias a la vez.'), el('div', 'bts', bot('Cámara', '', ir('#inFoto')), bot('Galería', '', ir('#inGal')), bot('Archivo', '', ir('#inArch')))); };
 $('#bMano').onclick = aMano; $('#busca').oninput = pinta; $('#ajustes').onclick = ajustes; $('#papelera').onclick = papelera; $('#borrador').onclick = () => ver(true); $('#rVolver').onclick = () => ver(false); $('#rGuarda').onclick = guardaPedido;
-$('#verMapa').onclick = () => abreMapa(true); $('#mVolver').onclick = () => abreMapa(false); $('#copia').onclick = copiaVentana; $('#imprimir').onclick = imprimir; $('#subidas').onclick = subidas; $('#fechaCod').onclick = () => ponFechas(null); $('#malFotos').onclick = verSinFoto; $('#porUnir').onclick = verPorUnir; $('#usoTienda').onclick = verUso; for (const i of ['#inPapel', '#inPapelC']) $(i).onchange = e => { const l = [...e.target.files]; e.target.value = ''; subePapel(l); }; for (const i of ['#inCod', '#inCodG']) $(i).onchange = e => { const l = [...e.target.files]; e.target.value = ''; if (l.length && alCodigo) alCodigo(l); }; for (const i of ['#inMueble', '#inMuebleG']) $(i).onchange = e => { const f = [...e.target.files]; e.target.value = ''; entraMueble(f); }; $('#inCopia').onchange = e => { traeCopia(e.target.files[0]); e.target.value = ''; };
+$('#verMapa').onclick = () => abreMapa(true); $('#mVolver').onclick = () => abreMapa(false); $('#copia').onclick = copiaVentana; $('#imprimir').onclick = imprimir; $('#subidas').onclick = subidas; $('#fechaCod').onclick = () => ponFechas(null); $('#malFotos').onclick = verSinFoto; $('#porUnir').onclick = verPorUnir; $('#usoTienda').onclick = verUso; $('#vendidos').onclick = verVendidos; for (const i of ['#inPapel', '#inPapelC']) $(i).onchange = e => { const l = [...e.target.files]; e.target.value = ''; subePapel(l); }; for (const i of ['#inCod', '#inCodG']) $(i).onchange = e => { const l = [...e.target.files]; e.target.value = ''; if (l.length && alCodigo) alCodigo(l); }; for (const i of ['#inMueble', '#inMuebleG']) $(i).onchange = e => { const f = [...e.target.files]; e.target.value = ''; entraMueble(f); }; $('#inCopia').onchange = e => { traeCopia(e.target.files[0]); e.target.value = ''; };
 $('#plano').onclick = e => { const z = e.target.closest('[data-s]'); if (z) verSitio(z.dataset.s); };
 window.atras = () => { if (!$('#visor').hidden) { if ($('#visor').cierra) { const c = $('#visor').cierra; $('#visor').cierra = null; c(); return true; } $('#visor').hidden = true; $('#visor').replaceChildren(); return true; } if (!$('#velo').hidden) { cierra(); return true; } if (enMapa()) { abreMapa(false); return true; } if (!$('#revision').hidden) { ver(false); return true; } return false; };
 { const b = Datos.lee('borrador', null); if (b && b.hojas) { hojas = b.hojas; dec = b.dec || {}; nH = b.nH || 99; } }
