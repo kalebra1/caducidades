@@ -112,3 +112,5 @@ img.cara{flex:none;width:52px;height:60px;object-fit:contain;background:#fff;bor
 .lazo button{padding:0 10px}
 .vendido{flex:none;align-self:center;display:grid;place-items:center;gap:1px;min-width:84px;min-height:56px;margin:0 10px 0 4px;padding:4px 6px;border-radius:12px;background:#e0f3e7;color:#12713a;font-weight:700;font-size:20px;line-height:1}.vendido small{font-size:13px;font-weight:700}.vendido:disabled{opacity:.4}
 .tres .vend{background:#e0f3e7;color:#12713a;font-weight:700}
+.pcdatos{background:#fff;border:1px solid var(--linea);border-radius:16px;padding:16px 18px;margin:18px 0}.pcdatos p{display:grid;gap:4px;margin:0 0 12px}.pcdatos .ruta{color:var(--gris,#5b665f);font-size:14px;overflow-wrap:anywhere}.pcdatos .mal{color:#b3161d;font-weight:600}.pc body{scrollbar-width:thin}.pc .toca,.pc button{cursor:pointer}
+.pasos{padding-left:24px;display:grid;gap:10px;line-height:1.4}

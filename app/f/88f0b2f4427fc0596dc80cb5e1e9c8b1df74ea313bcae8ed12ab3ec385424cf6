@@ -1174,7 +1174,7 @@ function verPersonas() {
   const g = Object.entries(Gente.gente).filter(([, x]) => !x.x).sort((a, b) => !!a[1].b - !!b[1].b || a[1].d - b[1].d), f = nota(), L = el('div', 'gente');
   for (const [u, x] of g) { const b = bot('', x.b ? 'fuera' : '', () => verPersona(u)), k = Fotos.vivas(y => y.u === u && y.t !== 'a' && y.m !== 'cod').length; b.append(el('b', '', x.n), el('span', '', (x.b ? 'Sin acceso' : u === Gente.yo.uid ? 'Expendedor (tú)' : 'Expendedor · entró el ' + elDia(x.d)) + (k ? ` · ${k} ${k > 1 ? 'subidas' : 'subida'}` : ''))); L.append(b); }
   const c = bot(Gente.yo.cerrada ? 'No entra gente nueva · Abrir' : 'Puede entrar gente nueva · Cerrar', '', () => prueba(c, f, async () => { await Gente.cerrada(!Gente.yo.cerrada); verPersonas(); }));
-  abre(el('h2', '', 'Personas'), Gente.estado === 'ok' ? '' : el('p', '', 'Sin conexión: puede faltar lo último.'), L, f, ...uno(bot('Invitar a un compañero', 'fuerte', invita), bot('Quién ha subido qué', '', () => subidas()), c, bot('Mi clave para entrar en otro móvil', '', verMiClave), bot('Cerrar', '', cierra)));
+  abre(el('h2', '', 'Personas'), Gente.estado === 'ok' ? '' : el('p', '', 'Sin conexión: puede faltar lo último.'), L, f, ...uno(bot('Invitar a un compañero', 'fuerte', invita), bot('Quién ha subido qué', '', () => subidas()), c, bot('Entrar en el ordenador o en otro móvil', '', verMiClave), bot('Cerrar', '', cierra)));
 }
 function verPersona(u) {
   const x = Gente.gente[u], f = nota(), yo = u === Gente.yo.uid, hace = (t, d, si, h) => pregunta(t, d, si, async () => { try { await h(); } catch (e) { tosta(e.message); } verPersonas(); });
@@ -1182,8 +1182,9 @@ function verPersona(u) {
   abre(el('h2', '', x.n), el('p', '', x.b ? 'Ahora no tiene acceso.' : 'Entró el ' + elDia(x.d) + '.'), f, ...uno(bot('Ver lo que ha subido', '', () => subidas(u)), !yo && !x.b && bot('Ha perdido la clave', '', () => hace('¿Borrar su clave?', x.n + ' tendrá que entrar otra vez con el mismo nombre y elegir una nueva.', 'Borrar clave', () => Gente.perdida(u))), !yo && q, bot('Volver', '', verPersonas)));
 }
 function verMiClave() {
-  const i = campo({ placeholder: 'Clave nueva', maxLength: 40, autocapitalize: 'none' }), f = nota(), va = () => prueba(b, f, async () => { await Gente.miClave(i.value); verPersonas(); tosta('Clave guardada. Apúntala en un sitio seguro.'); }), b = bot('Guardar mi clave', 'fuerte', va);
-  abre(el('h2', '', 'Mi clave'), el('p', '', `En este móvil no la necesitas. Sirve para seguir llevando la lista si cambias de móvil o borras la app: usa el mismo mensaje de invitar, tu nombre (${Gente.yo.n}) y esta clave.`), i, f, el('div', 'bts', bot('Volver', '', verPersonas), b)); envia(b, va); i.focus();
+  const i = campo({ placeholder: 'Clave nueva', maxLength: 40, autocapitalize: 'none' }), f = nota(), va = () => prueba(b, f, async () => { await Gente.miClave(i.value); pasos(true); }), b = bot('Guardar mi clave', 'fuerte', va);
+  const pasos = nueva => abre(el('h2', '', nueva ? 'Clave guardada' : 'Cómo entrar'), el('ol', 'pasos', el('li', '', 'Mándate este mensaje a ti mismo, por WhatsApp o correo.'), el('li', '', 'Abre Caducidades en el ordenador o en el otro móvil y pulsa «Entrar en la lista de todos».'), el('li', '', 'Pega allí el mensaje entero.'), el('li', '', `Pon tu nombre, igual que aquí: ${Gente.yo.n}`), el('li', '', 'Pon tu clave.')), ...uno(bot('1. Mandarme el mensaje', 'fuerte', invita), bot('Cerrar', '', cierra)));
+  abre(el('h2', '', 'Entrar en el ordenador o en otro móvil'), el('p', '', 'Elige una clave para ti, de 6 letras o números como mínimo. En este móvil no te la pedirá, pero apúntala.'), i, f, ...uno(bot('Ya tengo clave: ver los pasos', '', () => pasos())), el('div', 'bts', bot('Volver', '', verPersonas), b)); envia(b, va); i.focus();
 }
 // Quién ha subido qué: pedidos con sus hojas y fotos de los muebles
 function subidas(u) {
@@ -1239,3 +1240,5 @@ if (window.Android && Android.version) {
   window.avanceVersion = p => { if (p < 0) return ofrece('No se ha podido descargar. Mira que haya internet.'); if (p > 100) return caja(el('h2', '', 'Falta un toque'), el('p', '', 'Pulsa «Instalar» en la ventana de Android. Si te pide permiso para instalar, actívalo y vuelve.'), bot('Abrir otra vez', 'ya', () => Android.actualiza()), bot('Cerrar', 'luego', () => { $('#nueva').hidden = true; })); const i = $('#nueva i'); if (i) i.style.width = Math.max(3, p) + '%'; };
   setInterval(toca, 1500); if (Android.nueva()) hayVersion(JSON.parse(Android.nueva())); Android.arrancado();
 }
+// en el ordenador, además, todo se guarda en su carpeta
+if (window.PC) { document.documentElement.classList.add('pc'); document.body.append(Object.assign(document.createElement('script'), { src: 'pc.js' })); }

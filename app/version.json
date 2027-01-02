@@ -1,16 +1,15 @@
 {
  "app": "caducidades",
- "v": 67,
- "nombre": "0.044 beta",
+ "v": 68,
+ "nombre": "0.045 beta",
  "cambios": [
-  "En la lista de inicio ya no está la X: solo el botón «✓ Vendido», para lo que se ha vendido o ahora mismo no está.",
-  "Vendido deja de contar esa fecha, pero el producto sigue en su estantería.",
-  "La X queda solo dentro de cada estantería, para lo que ya no vamos a tener en la tienda: lo elimina del todo.",
-  "En la lista de lo que caduca en 30 días, «No está» pasa a llamarse «Vendido» y no pide confirmación."
+  "Caducidades también para el ordenador: la misma lista que en el móvil.",
+  "En el ordenador, todo se guarda solo en su carpeta: un Excel, las fotos, los albaranes y una copia de cada día.",
+  "Para entrar en el ordenador: en el móvil, icono de personas y «Entrar en el ordenador o en otro móvil». Ahí están los pasos."
  ],
  "f": {
   "albaran.js": "b841c07194171ab74035be7f5c8df91425cab7e0e037e75cf4ccf163a2d0d82b",
-  "app.js": "a23af717f5603d1388147fa0037f01ed51a79f70cfcbbcc22b580c8092ef3914",
+  "app.js": "88f0b2f4427fc0596dc80cb5e1e9c8b1df74ea313bcae8ed12ab3ec385424cf6",
   "codigos.js": "5d05547817455c510a952b727016a6ac9d20a8c78b7c8888628b4ec236120158",
   "codigos/LICENSE.txt": "fb506e4ade12d7a9efa67c9d76a9a28c8e15d347ca49a69e48e29b40b34ad2ab",
   "codigos/zxing.js": "456a27a109cfc6019695f19de634e8aac9e92b0b984757036de467a3c4f31057",
@@ -18,7 +17,7 @@
   "datos.js": "f628644b1bfb09b7e87abb5b2e9643d4322f041a00b7a52a1c8cc7c445763a5a",
   "elige.js": "0e372fbeff562f6516193dc4cbfc80ccfde3725f33818b095c104e53147bbeab",
   "estante.js": "5f75e59bb87cb53bf1f7f4a6af5c7131a94da9bb3f01c667fbfd9d44bc695237",
-  "estilo.css": "cc264c4c8f5671eb379b785bc92dc4b5fc34128833491489b1fb53e82cb43df3",
+  "estilo.css": "8db85ac8287f3f4e6c8db923e3ded41c5f9e64d638e7a4c04adb1e0e066898ff",
   "etiqueta.js": "fc08f90e6484b3277204616dea0eb179cde01da0067e9b39166711c72390cba2",
   "fonts/b500.woff2": "2bb52fb4fc06f72bb4207d0ef3961530ae27fb9cddbda5581d70b14ba44e3d4e",
   "fonts/b600.woff2": "87bea23eaaaeb69ed2a687734cdb54e8dd37f9abd02b19501d744a20e154e77a",
@@ -37,6 +36,7 @@
   "ocr/pdf.mjs": "522ad2c83bc8a0010e7f0cc60d0892b77c8d2bf2c9702dc12288311d94270f42",
   "ocr/pdfw.mjs": "b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31",
   "ocr/rec.onnx": "60b44c31e261965d2f5a2f6baf3a7c394b2d35cb485174f8eaa497556524569c",
+  "pc.js": "05d4a16942ee0a0c64d6f4cba4a6bd926ae8f609895ab330fec063a64c8de114",
   "pdf.js": "d735c78c86732d53efc34ca96a6745915dbefab07a2514ecb79576bd1548d239",
   "plano.js": "4f6aec5cc66c229af3a173e97ab2a70e49b25c4d76dd06e45985c66b6983404b",
   "retoca.js": "381b39213c40e9915d763537ba99951b2fe3030dd9a38d3a5478363475f5982f",

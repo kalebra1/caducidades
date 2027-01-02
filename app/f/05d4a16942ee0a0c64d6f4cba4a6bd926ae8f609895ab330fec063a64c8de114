@@ -1,0 +1,56 @@
+// Solo en el ordenador: todo lo de la app queda también en la carpeta «Datos», en archivos que se abren sin ella
+(() => {
+  const limpio = (t, n = 80) => String(t || '').normalize('NFC').replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n).replace(/[. ]+$/, '').replace(/^\.+/, '') || 'sin nombre';
+  const dos = n => String(n).padStart(2, '0'), dia = t => { const d = new Date(t); return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`; }, hora = t => { const d = new Date(t); return `${dia(t)} ${dos(d.getHours())}h${dos(d.getMinutes())}`; };
+  const serie = f => f ? { d: Math.round((Date.parse(f + 'T00:00Z') - Date.UTC(1899, 11, 30)) / 864e5) } : '', ESTADO = ['Caducado o 1 día', 'Hasta 15 días', 'De 16 a 30 días', 'Más de 30 días'];
+  const clave = Datos.clave, sitioDe = n => { const a = Datos.sitio(n); return !a ? '' : donde(a.ss) + (a.fijo ? '' : ' (supuesto)'); }, cod = n => Internet.codDe(n) || '', quien = u => Gente.quien(u) || '';
+  const fotoDe = n => { const v = Internet.de(n); return v && v.f && !v.no ? v.f : ''; }, rutaFoto = n => `Fotos de productos/${limpio(Internet.completo(n) + (cod(n) ? ' ' + cod(n) : ''), 110)}.jpg`;
+  const nombres = () => { const M = new Map(); for (const n of [...mios().values(), ...Datos.nombres]) if (n && n !== '?' && !M.has(clave(n))) M.set(clave(n), n); return [...M.values()].sort((a, b) => Internet.completo(a).localeCompare(Internet.completo(b))); };
+  function hojas() {
+    const V = Datos.vivos(), fila = p => [Internet.completo(p.n), serie(p.f), p.f ? dias(p.f) : '', p.f ? { t: ESTADO[grupo(p.f)], c: grupo(p.f) } : 'Sin fecha', sitioDe(p.n), cod(p.n), p.o ? 'Albarán' : 'A mano o con el código', quien(p.c || p.u)];
+    const dv = enVenta(), de = [['Producto', 'Estantería', 'Código de barras', 'Fechas', 'Nombre en el albarán', 'Foto']], est = [['Estantería', 'Producto', 'Código de barras', 'Fechas']];
+    const F = n => V.filter(p => p.f && clave(p.n) === clave(n)).map(p => bonita(p.f)).join(' · ');
+    for (const n of nombres()) { const v = Internet.de(n) || {}; de.push([Internet.completo(n), sitioDe(n), cod(n), F(n), (v.j || '').split('|').join(' · '), fotoDe(n) ? rutaFoto(n).split('/')[1] : '']); }
+    for (const s of Plano.VUELTA) for (const n of [...new Map([...Estante.actuales(s).flatMap(f => Estante.puestos(f.p)).map(x => x.n), ...V.map(p => p.n).filter(n => { const a = Datos.sitio(n); return a && a.fijo && a.ss.includes(s); })].filter(n => n && n !== '?').map(n => [clave(n), n])).values()]) est.push([Plano.nombre(s), Internet.completo(n), cod(n), F(n)]);
+    const quit = (t, L) => [['Producto', 'Caducidad', t, 'Estantería', 'Quién'], ...L.map(p => [Internet.completo(p.n), serie(p.f), cuando(p.q), sitioDe(p.n), quien(p.u)])];
+    const ped = [['Cuándo', 'Quién', 'Productos', 'Carpeta con las hojas'], ...Fotos.vivas(x => x.t === 'p').map(x => [cuando(x.s), quien(x.u), x.k || 0, Fotos.hojas(x.id).length ? carpeta(x) : ''])];
+    return [
+      { nombre: 'Caducidades', ancho: [46, 13, 10, 18, 34, 17, 24, 16], filas: [['Producto', 'Caduca', 'Días', 'Estado', 'Estantería', 'Código de barras', 'De dónde', 'Quién'], ...dv.slice().sort((a, b) => !a.f - !b.f || (a.f < b.f ? -1 : 1)).map(fila)] },
+      { nombre: 'Por estantería', ancho: [30, 46, 17, 34], filas: est }, { nombre: 'Todos los productos', ancho: [46, 34, 17, 34, 40, 40], filas: de },
+      { nombre: 'Vendidos', ancho: [46, 13, 18, 30, 16], filas: quit('Vendido', Datos.vendidos) }, { nombre: 'Quitados', ancho: [46, 13, 18, 30, 16], filas: quit('Quitado', Datos.papelera) },
+      { nombre: 'Pedidos', ancho: [18, 18, 11, 44], filas: ped },
+    ];
+  }
+  const carpeta = x => `Albaranes/${hora(x.d || x.s)}${quien(x.u) ? ' ' + limpio(quien(x.u), 30) : ''}`;
+  // la copia completa vale también para recuperar; la de cada día va sin las fotos, para que ocupe poco. Ni claves ni nada para entrar
+  function copia(conFotos) {
+    const c = JSON.parse(Datos.copia()), F = {}; for (const n of nombres()) { const v = Internet.de(n); if (v) F[n] = conFotos || !/^data:/.test(v.f || '') ? v : { ...v, f: '' }; }
+    return JSON.stringify({ ...c, hecha: undefined, todo: Datos.enOrden, productos: F, muebles: Fotos.vivas(x => x.t === 'm').map(({ i, ...x }) => x), pedidos: Fotos.vivas(x => x.t === 'p'), personas: Object.fromEntries(Object.entries(Gente.gente).map(([u, g]) => [u, g.n])) }, null, 1);
+  }
+  let antes = '', curso = false, ultima = 0, fallo = '', hay = {};
+  const pon = (r, b) => PC.escribe(r, b).then(() => { hay[r] = 1; });
+  async function guarda(ya) {
+    if (curso || !Gente.yo && !Datos.vivos().length || Gente.yo && Gente.estado === 'sin' && !Datos.vivos().length) return; curso = true; pinta();
+    try {
+      await Fotos.lista; if (!Datos.enOrden.length && !Fotos.vivas(() => true).length) return;
+      hay = await (await PC.pide('archivos')).json(); const t = copia(false), H = hojas(), f = t + JSON.stringify(H), d = `Copias diarias/Caducidades ${hoy()}.json`;
+      if (ya || f !== antes || !hay['Caducidades.xlsx'] || !hay[d]) {
+        await pon('Copia completa.json', copia(true)); await pon(d, t); PC.pide('limpiaCopias', { method: 'POST' }).catch(() => { });
+        fallo = ''; await PC.pide('excel?r=' + encodeURIComponent('Caducidades.xlsx'), { method: 'POST', body: JSON.stringify(H) }).catch(() => { fallo = 'El Excel está abierto: ciérralo para que se ponga al día.'; }); antes = fallo ? '' : f;
+      }
+      await fotos(); ultima = Date.now();
+    } catch (e) { fallo = 'No se ha podido guardar en la carpeta. Se vuelve a intentar solo.'; antes = ''; } finally { curso = false; pinta(); }
+  }
+  async function fotos() {
+    const J = []; const hechas = Datos.lee('pcFotos', {});
+    for (const n of nombres()) { const f = fotoDe(n), r = rutaFoto(n), h = f.length + f.slice(-60); if (f && (!hay[r] || hechas[r] !== h)) J.push(async () => { const b = /^data:/.test(f) ? await (await fetch(f)).blob() : await (await PC.pide('foto?u=' + encodeURIComponent(f))).blob(); await pon(r, b); hechas[r] = h; Datos.pon('pcFotos', hechas); }); }
+    for (const x of Fotos.vivas(x => x.t === 'p')) Fotos.hojas(x.id).forEach((h, i) => { const r = `${carpeta(x)}/Hoja ${i + 1}.jpg`; if (!hay[r]) J.push(async () => pon(r, await Fotos.blob(h.id))); });
+    for (const x of Fotos.vivas(x => x.t === 'm' && !x.q)) { const r = `Fotos de la tienda/${limpio(Plano.nombre(x.m))}/${hora(x.d || x.s)} ${x.id.slice(-3)}.jpg`; if (!hay[r]) J.push(async () => pon(r, await Fotos.blob(x.id))); }
+    for (const f of J) try { await f(); } catch (e) { } // la que falle se pide otra vez en la siguiente vuelta
+  }
+  const B = el('section', 'pcdatos'); $('#copia').before(B);
+  function pinta() {
+    B.replaceChildren(el('p', '', el('b', '', '💾 Guardado en este ordenador'), el('span', fallo ? 'mal' : '', curso ? 'Guardando…' : fallo || (ultima ? 'Todo al día. Última vez: ' + cuando(ultima) : Gente.yo ? 'Ahora se guarda.' : 'Entra en la lista de todos y se guardará solo.')), el('span', 'ruta', PC.carpeta)), el('div', 'bts', bot('Abrir la carpeta', 'fuerte', () => PC.pide('abre').catch(() => { })), bot('Abrir el Excel', '', () => PC.pide('abre?r=Caducidades.xlsx').catch(() => tosta('Todavía no hay Excel')))));
+  }
+  pinta(); setTimeout(guarda, 4000); setInterval(guarda, 20000); window.guardaPC = guarda;
+})();
